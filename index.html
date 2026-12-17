@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>El Viejo Amargado</title>
-<meta name="claude:search" content="Juego de fiesta para el móvil en el que cada equipo saca un reto al azar y tiene que hacerlo en silencio total antes de que acabe el tiempo. El micrófono del móvil escucha con una mascota 3D con forma de micrófono, y si se oye ruido aparece en la ventana un vecino viejo y gruñón que se queja con su escoba. Tiene modo para amigas de 12 años y modo familia, equipos, puntos, cambio de reto y retos propios.">
+<title>El Cascarrabias</title>
+<meta name="claude:search" content="Juego de fiesta para el móvil en el que cada equipo saca un reto al azar y tiene que hacerlo en silencio total antes de que acabe el tiempo. El micrófono del móvil escucha con una mascota 3D con forma de micrófono, y si se oye ruido aparece en la ventana El Cascarrabias, un vecino viejo y gruñón que se queja con su escoba. El micrófono puede volverse cada vez más sensible a lo largo de la partida. Tiene modo para amigas de 12 años y modo familia, equipos, puntos, cambio de reto y retos propios.">
 <meta name="theme-color" content="#0f4650">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -72,6 +72,7 @@ textarea{resize:vertical;min-height:80px}
 .marcador b{font-size:18px}
 .marcador .act{outline:2px solid var(--am)}
 .turno{text-align:center;font-size:20px;margin:0}
+.oido{display:flex;align-items:center;gap:10px;justify-content:center;margin:6px 0 0;font-size:15px;color:var(--soft)}.oido i{display:block;width:110px;height:10px;border-radius:9px;background:#00000040;overflow:hidden}.oido i b{display:block;height:100%;background:linear-gradient(90deg,var(--am),var(--rojo))}.oido.max{color:#ff8a7a;font-weight:800}
 .turno b{font-size:28px;display:block;line-height:1.1}
 .reto{background:var(--card);color:var(--cink);border-radius:24px;padding:18px 20px 20px;margin:14px 0;box-shadow:0 10px 30px #0004;position:relative;animation:carta .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes carta{from{transform:scale(.6) rotate(-6deg);opacity:0}}
@@ -108,10 +109,10 @@ textarea{resize:vertical;min-height:80px}
 </head>
 <body class="hero">
 <canvas id="escena" aria-label="Mascota micrófono"></canvas>
-<img id="hero" src="viejo.jpg" alt="El viejo amargado asomado a la ventana con su escoba">
+<img id="hero" src="viejo.jpg" alt="El Cascarrabias asomado a la ventana con su escoba">
 <main>
 <section id="s-inicio" class="on">
-  <h1>El Viejo <span>Amargado</span></h1>
+  <h1>El <span>Cascarrabias</span></h1>
   <p class="sub">El vecino de abajo no soporta ni un ruido.<br>Haced los retos en silencio… o saldrá a la ventana.</p>
   <button class="btn" data-ir="config">¡Jugar!</button>
   <div class="fila">
@@ -143,7 +144,7 @@ textarea{resize:vertical;min-height:80px}
     <div><label class="campo" for="detector">Detector de ruido</label>
       <select id="detector"><option value="mic">Micrófono del móvil</option><option value="manual">A mano (botón ¡Ruido!)</option></select></div>
     <div><label class="campo" for="sens">Sensibilidad</label>
-      <select id="sens"><option value="baja">Baja</option><option value="media" selected>Media</option><option value="alta">Alta</option></select></div>
+      <select id="sens"><option value="baja">Baja</option><option value="media" selected>Media</option><option value="alta">Alta</option><option value="prog">Progresiva: sube en cada reto</option></select></div>
   </div>
   <button class="btn" id="empezar">Empezar</button>
 </section>
@@ -151,6 +152,7 @@ textarea{resize:vertical;min-height:80px}
 <section id="s-turno">
   <div class="marcador" id="marc1"></div>
   <p class="turno" id="quien"></p>
+  <p class="oido" id="oido1" hidden></p>
   <div id="carta"></div>
   <button class="btn" id="preparados">¡Preparados!</button>
   <button class="btn sec" id="cambiar"></button>
@@ -160,6 +162,7 @@ textarea{resize:vertical;min-height:80px}
   <div id="cuenta" class="cuenta"></div>
   <div id="enjuego" hidden>
     <p class="mini" id="textoJ"></p>
+    <p class="oido" id="oido2" hidden></p>
     <div class="reloj"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="#00000040"/><circle id="arco" cx="60" cy="60" r="52" stroke="#ffd23f" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg><div class="num" id="seg"></div></div>
     <div id="medidorBox"><div class="medidor"><div id="barra"></div><span></span></div><p class="nota">Si la barra pasa la raya blanca… ¡RUIDO!</p></div>
     <div class="fila"><button class="btn ok" id="conseguido">¡Conseguido!</button><button class="btn mal" id="ruidoBtn">¡Ruido!</button></div>
@@ -208,16 +211,17 @@ textarea{resize:vertical;min-height:80px}
   <ol class="reglas">
     <li>Haced equipos y elegid el modo: <b>Niñas</b> o <b>Familia</b>.</li>
     <li>En cada turno sale un reto al azar. Si no os gusta, podéis <b>cambiarlo</b> (hay un número limitado de cambios).</li>
-    <li>Poned el móvil cerca, sobre la mesa. Su micrófono es la oreja del <b>viejo amargado</b>: lo oye todo.</li>
+    <li>Poned el móvil cerca, sobre la mesa. Su micrófono es la oreja del <b>Cascarrabias</b>: lo oye todo.</li>
     <li>Pulsad <b>¡Preparados!</b> y, tras la cuenta atrás, haced el reto <b>en silencio total</b> antes de que acabe el tiempo.</li>
-    <li>Si el micrófono oye ruido, o alguien pulsa <b>¡Ruido!</b>, el viejo se asoma enfadado y el reto se pierde. Si lo termináis, pulsad <b>¡Conseguido!</b></li>
+    <li>Si el micrófono oye ruido, o alguien pulsa <b>¡Ruido!</b>, el Cascarrabias se asoma enfadado y el reto se pierde. Si lo termináis, pulsad <b>¡Conseguido!</b></li>
+    <li>Con la sensibilidad <b>Progresiva</b>, el oído del Cascarrabias se afina en cada reto: empieza normal y acaba en <b>máximo</b>, donde casi cualquier cosa le molesta.</li>
     <li>Cada reto da tantos puntos como estrellas tiene. Gana el equipo con más puntos al final de las rondas.</li>
   </ol>
   <p class="nota">Consejo: la primera vez el móvil pedirá permiso para usar el micrófono. Acéptalo. El sonido no se graba ni se guarda.</p>
 </section>
 </main>
 <div class="aviso" id="aviso" role="status"></div>
-<div id="viejo" role="dialog" aria-modal="true" aria-labelledby="bocadillo"><div id="bocadillo"></div><img src="viejo.jpg" alt="El viejo amargado gritando con su escoba"><button class="btn" id="vale">Vale, vale… perdón</button></div>
+<div id="viejo" role="dialog" aria-modal="true" aria-labelledby="bocadillo"><div id="bocadillo"></div><img src="viejo.jpg" alt="El Cascarrabias gritando con su escoba"><button class="btn" id="vale">Vale, vale… perdón</button></div>
 
 <script src="three.min.js"></script>
 <script src="mascota.js"></script>
@@ -229,6 +233,18 @@ const TIPOS = {alimento:'🍬 Alimento',construccion:'🧱 Construcción',objeto
 const COLORES = ['#f2692a','#2bb3c0','#9b5de5','#f5c518','#e84393','#2fbf71'];
 const NOMBRES = ['Las Ninjas','Los Ratones','Las Sombras','Los Búhos'];
 const UMBRAL = {baja:0.16,media:0.08,alta:0.04};
+const NIVELES = ['Normal', 'Atento', 'Fino', 'Muy fino', 'Finísimo', 'Máximo'];
+// progresiva: de 'media' (0.08) a máximo (0.01) en escala geométrica a lo largo de la partida
+function oido() {
+  if (cfg.sens !== 'prog' || !P) return null;
+  const k = P.total > 1 ? Math.min(1, P.turno / (P.total - 1)) : 1;
+  return {k, umbral: 0.08 * Math.pow(0.01 / 0.08, k), fondo: 3 - 1.5 * k, nombre: NIVELES[Math.round(k * (NIVELES.length - 1))]};
+}
+function pintarOido(el) {
+  const o = oido(); el.hidden = !o || cfg.detector !== 'mic'; if (!o) return;
+  el.className = 'oido' + (o.k >= 1 ? ' max' : '');
+  el.innerHTML = `Oído del Cascarrabias <i><b style="width:${Math.round(8 + o.k * 92)}%"></b></i> ${o.nombre}`;
+}
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const leer = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } };
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -332,7 +348,7 @@ function nuevoTurno() {
   const q = eqAct(), ronda = Math.floor(P.turno / P.eq.length) + 1;
   marcador($('#marc1'));
   $('#quien').innerHTML = `Ronda ${ronda} de ${cfg.rondas} · le toca a<b style="color:${q.c}">${esc(q.n)}</b>`;
-  pintarReto(); ir('turno'); Mascota.poner('sortear'); sonido.tic(880);
+  pintarReto(); pintarOido($('#oido1')); ir('turno'); Mascota.poner('sortear'); sonido.tic(880);
 }
 function pintarReto() {
   const r = P.reto, q = eqAct();
@@ -361,10 +377,11 @@ function jugar(muestras) {
   const r = P.reto, total = r.segundos * 1000, ini = performance.now();
   muestras.sort((a, b) => a - b);
   const fondo = muestras.length ? muestras[Math.floor(muestras.length * 0.3)] : 0;
-  const umbral = Math.max(UMBRAL[cfg.sens], fondo * 3);
+  const o = oido();
+  const umbral = o ? Math.max(o.umbral, fondo * o.fondo) : Math.max(UMBRAL[cfg.sens], fondo * 3);
   const usaMic = cfg.detector === 'mic' && mic.ok;
   $('#cuenta').hidden = true; $('#enjuego').hidden = false;
-  $('#textoJ').textContent = r.texto; $('#medidorBox').hidden = !usaMic;
+  $('#textoJ').textContent = r.texto; pintarOido($('#oido2')); $('#medidorBox').hidden = !usaMic;
   Mascota.poner('escuchar');
   let alto = 0, ultimoSeg = -1, suave = 0;
   const arco = $('#arco');
@@ -393,7 +410,7 @@ function acabar(como) {
   const q = eqAct(), r = P.reto;
   if (como === 'ok') { q.pts += r.estrellas; sonido.bien(); Mascota.poner('feliz'); }
   else { sonido.mal(); Mascota.poner('ruido'); try { navigator.vibrate && navigator.vibrate([200, 80, 200]); } catch (e) {} }
-  const T = {ok: ['¡Conseguido!', `${q.n} suma ${r.estrellas} ${r.estrellas > 1 ? 'puntos' : 'punto'}.`], ruido: ['¡RUIDO!', 'El viejo os ha oído. Esta vez no hay puntos.'], tiempo: ['¡Tiempo!', 'Se acabó el tiempo y el viejo se ha cansado de esperar. Sin puntos.']}[como];
+  const T = {ok: ['¡Conseguido!', `${q.n} suma ${r.estrellas} ${r.estrellas > 1 ? 'puntos' : 'punto'}.`], ruido: ['¡RUIDO!', 'El Cascarrabias os ha oído. Esta vez no hay puntos.'], tiempo: ['¡Tiempo!', 'Se acabó el tiempo y el Cascarrabias se ha cansado de esperar. Sin puntos.']}[como];
   $('#resTit').textContent = T[0]; $('#resTit').className = 'grande ' + (como === 'ok' ? 'ok' : 'mal'); $('#resTxt').textContent = T[1];
   P.turno++;
   $('#siguiente').textContent = P.turno >= P.total ? 'Ver resultados' : 'Siguiente turno';
