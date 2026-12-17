@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>El Cascarrabias</title>
-<meta name="claude:search" content="Juego de fiesta para el móvil en el que cada equipo saca un reto al azar y tiene que hacerlo en silencio total antes de que acabe el tiempo. El micrófono del móvil escucha con una mascota 3D con forma de micrófono, y si se oye ruido aparece en la ventana El Cascarrabias, un vecino viejo y gruñón que se queja con su escoba. El micrófono puede volverse cada vez más sensible a lo largo de la partida. Tiene modo para amigas de 12 años y modo familia, equipos, puntos, cambio de reto y retos propios.">
+<meta name="claude:search" content="Juego de fiesta para el móvil en el que cada equipo saca un reto al azar y tiene que hacerlo en silencio total antes de que acabe el tiempo. El micrófono del móvil escucha con una mascota 3D con forma de micrófono, y si se oye ruido aparece en la ventana El Cascarrabias, un vecino viejo y gruñón que se queja con su escoba. El micrófono puede volverse cada vez más sensible a lo largo de la partida, y en horizontal se adapta a la tele. Tiene modo para amigas de 12 años y modo familia, equipos, puntos, cambio de reto y retos propios.">
 <meta name="theme-color" content="#0f4650">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -27,6 +27,7 @@ body.hero #hero{display:block}
 #bocadillo{position:relative;background:#fff;color:#2a1c10;font-weight:800;font-size:24px;line-height:1.15;padding:14px 18px;border-radius:22px;max-width:min(88vw,400px);margin-bottom:18px;animation:asoma .5s .3s both cubic-bezier(.2,1.5,.4,1)}
 #bocadillo:after{content:"";position:absolute;bottom:-14px;left:50%;margin-left:-14px;border:14px solid transparent;border-bottom:0;border-top-color:#fff}
 #viejo .btn{max-width:400px}
+#viejo .lado{display:contents}#viejo img{order:2}#bocadillo{order:1}#vale{order:3}
 @keyframes asoma{from{transform:translateY(60vh) rotate(8deg)}}
 @keyframes grune{from{transform:rotate(-2deg)}to{transform:rotate(2deg) translateX(4px)}}
 .sin3d{height:34vh;display:grid;place-items:center;font-size:120px}
@@ -104,6 +105,34 @@ textarea{resize:vertical;min-height:80px}
 .aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16323a;color:#fff;padding:12px 18px;border-radius:14px;box-shadow:0 8px 24px #0006;max-width:90vw;z-index:9;font-size:16px;display:none}
 .reglas li{margin-bottom:8px}
 .volver{background:none;border:0;color:var(--soft);font-size:17px;min-height:44px;cursor:pointer;padding:0}
+/* pantalla ancha: móvil girado o proyectado en la tele */
+@media (orientation:landscape) and (min-width:640px){
+body{display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);align-items:center;min-height:100vh;min-height:100dvh}
+#escena,body.jugando #escena{height:100vh;height:100dvh;max-height:none;grid-column:1;grid-row:1}
+#hero{grid-column:1;grid-row:1;width:auto;height:min(78vh,620px);max-width:90%;margin:auto}
+main{grid-column:2;grid-row:1;max-width:760px;width:100%;max-height:100vh;max-height:100dvh;overflow-y:auto;padding:24px 4vw 24px 2vw}
+body:not(.mic):not(.hero){display:block}
+body:not(.mic):not(.hero) main{max-height:none;overflow:visible;margin:0 auto}
+h1{font-size:clamp(44px,7vw,96px)}
+.sub{font-size:clamp(17px,1.8vw,26px)}
+.reto p{font-size:clamp(24px,3.2vw,48px)}
+.turno b{font-size:clamp(28px,3.4vw,52px)}
+.mini{font-size:clamp(19px,2.6vw,40px)}
+.reloj{width:min(46vh,30vw,420px)}
+.reloj .num{font-size:clamp(56px,9vh,130px)}
+.cuenta{font-size:clamp(120px,30vh,280px)}
+.grande{font-size:clamp(56px,7vw,110px)}
+.btn{font-size:clamp(20px,2vw,30px);min-height:clamp(56px,9vh,84px)}
+#viejo{flex-direction:row;gap:4vw}#viejo img{order:0}
+#viejo img{max-height:84vh;width:auto;max-width:48vw}
+#viejo div.lado{display:flex;flex-direction:column;align-items:center;max-width:44vw}
+#bocadillo{font-size:clamp(24px,3vw,46px);max-width:44vw}
+#bocadillo:after{left:-14px;top:50%;bottom:auto;margin:-14px 0 0;border:14px solid transparent;border-left:0;border-right-color:#fff}
+}
+@media (orientation:landscape) and (max-height:500px){
+main{padding-top:12px}.reto{padding:12px 16px}.reto p{margin:6px 0}.btn{margin:6px 0;min-height:48px}.marcador{margin-bottom:4px}
+.reloj{width:min(44vh,220px)}.medidor{height:18px}.nota{display:none}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -221,7 +250,7 @@ textarea{resize:vertical;min-height:80px}
 </section>
 </main>
 <div class="aviso" id="aviso" role="status"></div>
-<div id="viejo" role="dialog" aria-modal="true" aria-labelledby="bocadillo"><div id="bocadillo"></div><img src="viejo.jpg" alt="El Cascarrabias gritando con su escoba"><button class="btn" id="vale">Vale, vale… perdón</button></div>
+<div id="viejo" role="dialog" aria-modal="true" aria-labelledby="bocadillo"><img src="viejo.jpg" alt="El Cascarrabias gritando con su escoba"><div class="lado"><div id="bocadillo"></div><button class="btn" id="vale">Vale, vale… perdón</button></div></div>
 
 <script src="three.min.js"></script>
 <script src="mascota.js"></script>
