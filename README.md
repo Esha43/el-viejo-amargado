@@ -7,3 +7,7 @@ Juego de retos en silencio para el móvil. Cada equipo saca un reto al azar y ti
 - Equipos, rondas, puntos por estrellas y cambios de reto.
 - Retos propios guardados en el móvil.
 - Se instala como app (PWA) y funciona sin internet.
+
+## Licencia
+
+© 2026 Emilio. Todos los derechos reservados. Gratis para uso personal y familiar; prohibida su venta o uso comercial. Ver [LICENSE](LICENSE).

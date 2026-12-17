@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>El Cascarrabias</title>
 <meta name="claude:search" content="Juego de fiesta para el móvil en el que cada equipo saca un reto al azar y tiene que hacerlo en silencio total antes de que acabe el tiempo. El micrófono del móvil escucha con una mascota 3D con forma de micrófono, y si se oye ruido aparece en la ventana El Cascarrabias, un vecino viejo y gruñón que se queja con su escoba. El micrófono puede volverse cada vez más sensible a lo largo de la partida, y en horizontal se adapta a la tele. Tiene modo para amigas de 12 años y modo familia, equipos, puntos, cambio de reto y retos propios.">
+<meta name="author" content="Emilio">
+<meta name="copyright" content="© 2026 Emilio. Todos los derechos reservados.">
 <meta name="theme-color" content="#0f4650">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -104,6 +106,7 @@ textarea{resize:vertical;min-height:80px}
 .vacio{color:var(--soft);text-align:center;padding:20px}
 .aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16323a;color:#fff;padding:12px 18px;border-radius:14px;box-shadow:0 8px 24px #0006;max-width:90vw;z-index:9;font-size:16px;display:none}
 .reglas li{margin-bottom:8px}
+.copy{font-size:13px;line-height:1.4;color:var(--soft);text-align:center;opacity:.85;margin:22px 0 0}
 .volver{background:none;border:0;color:var(--soft);font-size:17px;min-height:44px;cursor:pointer;padding:0}
 /* pantalla ancha: móvil girado o proyectado en la tele */
 @media (orientation:landscape) and (min-width:640px){
@@ -149,6 +152,7 @@ main{padding-top:12px}.reto{padding:12px 16px}.reto p{margin:6px 0}.btn{margin:6
     <button class="btn sec" data-ir="ayuda">Cómo se juega</button>
   </div>
   <button class="btn sec" id="instalar" hidden>Instalar en el móvil</button>
+  <p class="copy">© 2026 Emilio · El Cascarrabias<br>Todos los derechos reservados. Gratis para uso personal y familiar; prohibida su venta o uso comercial.</p>
 </section>
 
 <section id="s-config">
@@ -247,6 +251,7 @@ main{padding-top:12px}.reto{padding:12px 16px}.reto p{margin:6px 0}.btn{margin:6
     <li>Cada reto da tantos puntos como estrellas tiene. Gana el equipo con más puntos al final de las rondas.</li>
   </ol>
   <p class="nota">Consejo: la primera vez el móvil pedirá permiso para usar el micrófono. Acéptalo. El sonido no se graba ni se guarda.</p>
+  <p class="copy">© 2026 Emilio. Juego, retos, textos y personaje "El Cascarrabias": todos los derechos reservados. Se permite jugar y compartirlo gratis con familia y amigos. No se permite venderlo, cobrar por él, incluir publicidad ni publicarlo en tiendas de aplicaciones sin permiso del autor. Usa la librería three.js (licencia MIT).</p>
 </section>
 </main>
 <div class="aviso" id="aviso" role="status"></div>

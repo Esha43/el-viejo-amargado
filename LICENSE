@@ -1,0 +1,23 @@
+El Cascarrabias
+Copyright © 2026 Emilio. Todos los derechos reservados.
+
+El juego "El Cascarrabias", incluidos su código, diseño, textos, retos, sonidos,
+el personaje del vecino cascarrabias y sus imágenes, es obra de su autor.
+
+Se permite, de forma gratuita:
+  - Jugar al juego y usarlo en casa, con familia y amigos.
+  - Compartir el enlace oficial al juego.
+
+No se permite, sin permiso previo y por escrito del autor:
+  - Vender el juego o cualquier copia o versión modificada.
+  - Cobrar por acceder a él o por jugarlo.
+  - Incluir publicidad o compras dentro del juego.
+  - Publicarlo en tiendas de aplicaciones (Google Play, App Store, etc.) o en
+    otras webs como si fuera propio.
+  - Usar el nombre, el personaje o las imágenes en otros productos.
+
+Que el código sea visible en este repositorio no concede ningún permiso
+distinto de los indicados arriba.
+
+Componentes de terceros:
+  - three.js (three.min.js), Copyright 2010-2023 Three.js Authors, licencia MIT.

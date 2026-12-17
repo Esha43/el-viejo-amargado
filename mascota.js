@@ -1,3 +1,4 @@
+// © 2026 Emilio · El Cascarrabias. Todos los derechos reservados. Prohibido su uso comercial.
 // Mascota 3D: micrófono naranja con ojos grandes y cascos
 window.Mascota = (function () {
   const T = THREE;
