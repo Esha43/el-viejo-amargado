@@ -1,0 +1,16 @@
+{
+ "name": "Sport Model: The Unknown",
+ "short_name": "Sport Model",
+ "description": "Pilota. Explora. Descubre.",
+ "lang": "es",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#04121f",
+ "theme_color": "#04121f",
+ "icons": [
+  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+ ]
+}
