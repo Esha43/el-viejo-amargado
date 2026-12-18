@@ -332,10 +332,13 @@
       esc2.add(suelo);
       escena.environment = pm.fromScene(esc2, 0.03, 0.1, 20000).texture;
 
+      // todo lo de la isla va en un grupo para poder ocultarlo (Gravity Lab)
+      const isla = new THREE.Group();
+      escena.add(isla);
       const terreno = crearTerreno();
-      escena.add(terreno);
+      isla.add(terreno);
       const agua = crearAgua();
-      escena.add(agua);
+      isla.add(agua);
 
       const deco = new THREE.Group();
       crearVegetacion(deco);
@@ -343,11 +346,11 @@
       crearPecio(deco);
       crearNubes(deco);
       crearPlataforma(deco);
-      escena.add(deco);
-      const animarPeces = crearPeces(escena);
+      isla.add(deco);
+      const animarPeces = crearPeces(isla);
 
       return {
-        cielo, agua, mapa: crearMapa(),
+        cielo, agua, isla, mapa: crearMapa(),
         animar(t, camara) {
           animarPeces(t);
           agua.material.normalMap.offset.set(t * 0.004, t * 0.003);

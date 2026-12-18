@@ -126,8 +126,23 @@
     modo: 'menu',         // menu | libre | circuito | resultado
     t: 0, crono: 0, corriendo: false, objetivo: 0, penal: 0,
     camara: 'tercera', lento: 0, sinCambios: 0,
-    mejor: {}, tutorial: {}, avisoLimite: 0
+    mejor: {}, tutorial: {}, avisoLimite: 0,
+    pilotaje: 'arcade',   // arcade | piloto
+    estab: 'parcial'      // estabilizador en Modo Piloto: completo | parcial | apagado
   };
+  try { const g = JSON.parse(localStorage.getItem('sportmodel-ajustes') || '{}'); if (g.pilotaje) est.pilotaje = g.pilotaje; if (g.estab) est.estab = g.estab; } catch (e) { /* sin almacenamiento */ }
+  function guardarAjustes() { try { localStorage.setItem('sportmodel-ajustes', JSON.stringify({ pilotaje: est.pilotaje, estab: est.estab })); } catch (e) { /* sin almacenamiento */ } }
+  const nieblaLab = new THREE.Fog(0x08202f, 120, 420);
+  SM.Lab.crear(escena);
+  const enLab = () => est.modo === 'lab';
+  const fis = () => enLab() ? SM.Lab.mundo : SM.Mundo;
+  function pintarPilotaje() {
+    document.querySelectorAll('[data-pilotaje]').forEach(b => b.classList.toggle('sel', b.dataset.pilotaje === est.pilotaje));
+    const piloto = est.pilotaje === 'piloto' || enLab();
+    document.body.classList.toggle('piloto', piloto);
+    $('btn-estab').textContent = 'EST ' + { completo: '●●●', parcial: '●●○', apagado: '○○○' }[est.estab];
+    $('btn-estab').setAttribute('aria-label', 'Estabilizador: ' + est.estab);
+  }
   try { est.mejor = JSON.parse(localStorage.getItem('sportmodel-mejor') || '{}'); } catch (e) { est.mejor = {}; }
   const hot = window.claude && window.claude.hot;
   if (hot) {
@@ -179,18 +194,31 @@
     } catch (e) { /* el marco puede no permitirlo */ }
     est.modo = modo;
     est.crono = 0; est.corriendo = false; est.penal = 0; est.tVuelo = 0;
-    naveAPlataforma();
+    SM.Controles.reparar();
+    const lab = modo === 'lab';
+    mundo.isla.visible = !lab;
+    SM.Lab.activar(lab);
+    est.camBajo = undefined;
+    if (lab) { const i = SM.Lab.inicio(); nave.colocar(i.x, i.y, i.z, 0); }
+    else naveAPlataforma();
     reiniciarAnillos();
+    pintarPilotaje();
     document.body.dataset.modo = modo;
     $('menu').hidden = true; $('resultado').hidden = true;
     $('crono').hidden = modo !== 'circuito';
-    if (modo === 'circuito') aviso('Despega para empezar. Sigue los anillos dorados.', 3500, 'radio');
+    if (lab) aviso('Gravity Lab: aquí no hay tiempo ni puntuación. Prueba los emisores y completa los experimentos.', 5500, 'radio');
+    else if (modo === 'circuito') aviso('Despega para empezar. Sigue los anillos dorados.', 3500, 'radio');
+    else if (est.pilotaje === 'piloto') tutorial('piloto', tactil ? 'Modo Piloto: arrastra A, B o C hacia arriba o abajo para cambiar ese emisor. Mantén pulsado para dañarlo. EST cambia el estabilizador.' : 'Modo Piloto: T/G, Y/H y U/J suben o bajan A, B y C. X cambia el estabilizador.', 7000);
     else tutorial('despegar', tactil ? 'Instructor: arrastra la palanca derecha hacia arriba para despegar.' : 'Instructor: pulsa flecha arriba o espacio para despegar.', 5000);
   }
 
   function irAlMenu() {
     est.modo = 'menu';
     document.body.dataset.modo = 'menu';
+    mundo.isla.visible = true;
+    SM.Lab.activar(false);
+    est.camBajo = undefined;
+    pintarPilotaje();
     naveAPlataforma();
     reiniciarAnillos();
     $('menu').hidden = false; $('resultado').hidden = true;
@@ -253,7 +281,7 @@
         else aviso('Rebote de campo', 1200);
       } else if ((e.tipo === 'limite' || e.tipo === 'techo') && est.t - est.avisoLimite > 4) {
         est.avisoLimite = est.t;
-        aviso('Límite de la zona de pruebas', 1800);
+        aviso(enLab() ? 'Pared del laboratorio' : 'Límite de la zona de pruebas', 1800);
       }
     }
   }
@@ -271,8 +299,10 @@
       // en pantallas anchas, la nave a la derecha del menú
       if (innerWidth > innerHeight) camara.rotateY(0.32);
       nave.modelo.cupula.visible = true;
+      document.body.classList.remove('cabina');
       return;
     }
+    document.body.classList.toggle('cabina', est.camara === 'primera');
     if (est.camara === 'primera') {
       tmp.set(0, 1.5, -1.6).applyQuaternion(nave.q).add(nave.p);
       camara.position.copy(tmp);
@@ -284,8 +314,15 @@
       camObj.set(0, 6.5 + vel * 0.03, 19 + vel * 0.08).applyQuaternion(qYaw).add(nave.p);
       const k = 1 - Math.exp(-6 * dt);
       camara.position.lerp(camObj, k);
-      const suelo = SM.Mundo.alturaSuelo(camara.position.x, camara.position.z);
+      const suelo = fis().alturaSuelo(camara.position.x, camara.position.z);
       if (camara.position.y < suelo + 1.5) camara.position.y = suelo + 1.5;
+      if (enLab()) {
+        // dentro del hangar: la cámara no atraviesa paredes ni techo
+        const L = SM.Lab.mundo.limites, r = L.r + 6;
+        camara.position.x = Math.max(-r, Math.min(r, camara.position.x));
+        camara.position.z = Math.max(-r, Math.min(r, camara.position.z));
+        camara.position.y = Math.min(L.techo + 3, camara.position.y);
+      }
       // evitar que la cámara quede justo en la superficie del agua
       if (Math.abs(camara.position.y) < 0.35) camara.position.y = nave.p.y < 0 ? -0.35 : 0.35;
       mira.set(0, -0.5, -14).applyQuaternion(qYaw).add(nave.p);
@@ -300,9 +337,9 @@
     const bajo = camara.position.y < 0;
     if (bajo !== est.camBajo) {
       est.camBajo = bajo;
-      escena.fog = bajo ? nieblaAgua : nieblaAire;
+      escena.fog = enLab() ? nieblaLab : bajo ? nieblaAgua : nieblaAire;
       escena.background = bajo ? colorAgua : null;
-      mundo.cielo.visible = !bajo;
+      mundo.cielo.visible = !bajo && !enLab();
       mundo.agua.material.opacity = bajo ? 0.88 : 0.8;
       document.body.classList.toggle('bajo-agua', bajo);
       $('linea-agua').classList.remove('activo'); void $('linea-agua').offsetWidth; $('linea-agua').classList.add('activo');
@@ -318,7 +355,8 @@
     $('vel').textContent = Math.round(vel);
     const bajo = nave.p.y < 0;
     $('alt-etq').textContent = bajo ? 'PROF' : 'ALT';
-    $('alt').textContent = Math.round(Math.abs(bajo ? nave.p.y : nave.p.y - SM.Nave.P.semiAltura));
+    $('alt').textContent = Math.round(Math.abs(bajo ? nave.p.y : nave.p.y - SM.Nave.P.semiAltura - (enLab() ? SM.Lab.SUELO : 0)));
+    if (document.body.classList.contains('piloto')) nivelBurbuja();
     document.body.classList.toggle('nave-agua', bajo);
     barras.forEach((b, i) => { b.style.height = Math.min(100, Math.sqrt(nave.intensidad[i]) * 100) + '%'; }); // escala perceptiva: flotar ≈ 50 %
     $('energia').style.width = (nave.energia * 100) + '%';
@@ -336,7 +374,7 @@
     rg.translate(Rr, Rr); rg.rotate(nave.rumbo);
     const M = SM.Mundo.TAM;
     rg.globalAlpha = 0.85;
-    rg.drawImage(mundo.mapa, (-M / 2 - nave.p.x) * esc, (-M / 2 - nave.p.z) * esc, M * esc, M * esc);
+    if (!enLab()) rg.drawImage(mundo.mapa, (-M / 2 - nave.p.x) * esc, (-M / 2 - nave.p.z) * esc, M * esc, M * esc);
     rg.globalAlpha = 1;
     if (est.modo === 'circuito') {
       ANILLOS.forEach((a, i) => {
@@ -393,14 +431,20 @@
     tCalidad += dtReal;
     if (tCalidad > 3 && mediaDt > 1 / 38 && calidad > 0.8) { calidad = Math.max(0.75, calidad - 0.25); renderer.setPixelRatio(calidad); redimensionar(); tCalidad = 0; }
 
-    let escala = 1;
+    let escala = enLab() ? SM.Lab.ajustes.tiempo : 1;
     if (est.lento > 0) { est.lento -= dtReal; escala = 0.3; }
     if (est.sinCambios > 0) est.sinCambios -= dtReal;
     const dt = dtReal * escala;
     est.t += dt;
 
-    const jugando = est.modo === 'libre' || est.modo === 'circuito';
-    const ent = jugando ? SM.Controles.leer() : entMenu;
+    const jugando = est.modo === 'libre' || est.modo === 'circuito' || enLab();
+    let ent = entMenu;
+    if (jugando) {
+      ent = SM.Controles.leer();
+      if (enLab()) ent = SM.Lab.entrada(Object.assign({}, ent, { estab: est.estab }));
+      else if (est.pilotaje === 'piloto') { ent.modo = 'piloto'; ent.estab = est.estab; }
+      else { ent.modo = 'arcade'; ent.ajuste = null; ent.apagado = null; }
+    }
     if (jugando) {
       if (SM.Controles.tecla('KeyR')) empezar(est.modo);
     }
@@ -409,7 +453,7 @@
     let n = 0;
     while (acum >= PASO && n < 10) {
       const antes = nave.p.clone();
-      nave.paso(PASO, ent, SM.Mundo);
+      nave.paso(PASO, ent, fis());
       acum -= PASO; n++;
       if (est.modo === 'circuito') comprobarAnillo(antes);
     }
@@ -439,6 +483,7 @@
       emitir(nave.p.x + (Math.random() - 0.5) * 8, nave.p.y - 0.5, nave.p.z + (Math.random() - 0.5) * 8, 0, 1, 0, 3, 1);
     }
 
+    if (enLab()) { SM.Lab.comprobar(nave, dt, aviso); SM.Lab.actualizarFlechas(nave); }
     procesarEventos();
     actualizarParticulas(dt);
     nave.sincronizar(est.t);
@@ -483,7 +528,42 @@
   }
 
   // ---------- Botones
+  // Indicador de equilibrio (nivel de burbuja en el triángulo de emisores)
+  const nivel = $('nivel'), ng = nivel.getContext('2d');
+  const upLocal = new V3(), qInv = new THREE.Quaternion();
+  function nivelBurbuja() {
+    const W = nivel.width, c = W / 2, r = W * 0.4;
+    ng.clearRect(0, 0, W, W);
+    const pA = [c, c - r], pB = [c - r * 0.866, c + r / 2], pC = [c + r * 0.866, c + r / 2];
+    ng.strokeStyle = 'rgba(95,227,255,0.7)'; ng.lineWidth = 2;
+    ng.beginPath(); ng.moveTo(...pA); ng.lineTo(...pB); ng.lineTo(...pC); ng.closePath(); ng.stroke();
+    ng.beginPath(); ng.arc(c, c, r * 0.22, 0, 6.283); ng.strokeStyle = 'rgba(95,227,255,0.35)'; ng.stroke();
+    [['#ff4d5e', pA], ['#38e07b', pB], ['#ffd23f', pC]].forEach(([col, p]) => { ng.fillStyle = col; ng.beginPath(); ng.arc(p[0], p[1], 4, 0, 6.283); ng.fill(); });
+    // la burbuja va hacia el lado más alto de la nave
+    upLocal.set(0, 1, 0).applyQuaternion(qInv.copy(nave.q).invert());
+    let bx = upLocal.x, bz = upLocal.z;
+    const m = Math.hypot(bx, bz), k = Math.min(1, m / 0.6);
+    if (m > 1e-4) { bx = bx / m * k; bz = bz / m * k; }
+    const incl = Math.acos(Math.max(-1, Math.min(1, upLocal.y))) * 57.3;
+    ng.fillStyle = incl > 40 ? '#ff6b6b' : incl > 15 ? '#ffd23f' : '#bff4ff';
+    ng.beginPath(); ng.arc(c + bx * r * 0.9, c + bz * r * 0.9, 6, 0, 6.283); ng.fill();
+    ng.fillStyle = '#9fd8ea'; ng.font = '600 11px Rajdhani, sans-serif'; ng.textAlign = 'center';
+    ng.fillText(Math.round(incl) + '°', c, W - 2);
+  }
+
   SM.Controles.iniciar();
+  document.querySelectorAll('[data-pilotaje]').forEach(b => b.onclick = () => { est.pilotaje = b.dataset.pilotaje; guardarAjustes(); pintarPilotaje(); });
+  const ESTABS = ['completo', 'parcial', 'apagado'];
+  function cambiarEstab() {
+    est.estab = ESTABS[(ESTABS.indexOf(est.estab) + 1) % 3];
+    if (enLab()) { SM.Lab.ajustes.estab = est.estab; document.querySelectorAll('[data-lab-estab]').forEach(b => b.classList.toggle('sel', b.dataset.labEstab === est.estab)); }
+    guardarAjustes(); pintarPilotaje();
+    aviso('Estabilizador: ' + est.estab, 1500);
+  }
+  $('btn-estab').onclick = cambiarEstab;
+  $('btn-lab').onclick = () => empezar('lab');
+  document.querySelectorAll('[data-lab-estab]').forEach(b => b.addEventListener('click', () => { est.estab = b.dataset.labEstab; guardarAjustes(); pintarPilotaje(); }));
+  $('lab-reiniciar').onclick = () => { const i = SM.Lab.inicio(); nave.colocar(i.x, i.y, i.z, 0); };
   $('btn-circuito').onclick = () => empezar('circuito');
   $('btn-libre').onclick = () => empezar('libre');
   $('btn-repetir').onclick = () => empezar('circuito');
@@ -492,10 +572,12 @@
   $('btn-camara').onclick = () => { est.camara = est.camara === 'tercera' ? 'primera' : 'tercera'; };
   $('btn-sonido').onclick = () => { SM.Audio.activo = !SM.Audio.activo; $('btn-sonido').classList.toggle('off', !SM.Audio.activo); };
   addEventListener('keydown', e => {
+    if (e.code === 'KeyX' && (est.pilotaje === 'piloto' || enLab()) && est.modo !== 'menu') cambiarEstab();
     if (e.code === 'KeyV') est.camara = est.camara === 'tercera' ? 'primera' : 'tercera';
     if (e.code === 'Escape' && est.modo !== 'menu') irAlMenu();
   });
 
+  SM.Lab.ajustes.estab = est.estab;
   irAlMenu();
   $('cargando').hidden = true;
   requestAnimationFrame(cuadro);
