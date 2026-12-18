@@ -30,6 +30,7 @@
     giroMax: 2.0,                  // rad/s
     inercia: new V3(6, 10, 6),     // momentos de inercia (local)
     amortAngular: 1.2,
+    autonivel: 3,                  // rad/s² por radian de inclinación
     inclinVisual: 0.2,             // rad: la nave se inclina un poco hacia donde acelera
     energiaImpulso: 0.33,          // energía/s gastada por el impulso
     recargaEnergia: 0.12,
@@ -155,8 +156,17 @@
 
     medio() { return this.sumergida > 0.5 ? 'agua' : 'aire'; }
 
-    // ent: {mx, mz, sube, giro, impulso}  (todos de -1 a 1)
+    // ent: {mx, mz, sube, giro, impulso}  (de -1 a 1) y, opcionalmente:
+    //   modo: 'arcade' | 'piloto' | 'manual'
+    //   ajuste: [a, b, c]   (Modo Piloto: corrección de cada emisor, -1 a 1)
+    //   apagado: [a, b, c]  (emisor desactivado)
+    //   manual: [{int, tf, tl}, ...]  (Gravity Lab: intensidad 0-1.1, inclinación adelante y lateral en rad)
+    //   estab: 'completo' | 'parcial' | 'apagado'
+    //   inercia: false para quitar el campo de inercia
     paso(dt, ent, mundo) {
+      const modo = ent.modo || 'arcade';
+      const manual = modo === 'manual';
+      const estab = modo === 'arcade' ? 'completo' : (ent.estab || 'completo');
       const { qi, qYaw, v, v2, up, upT, fDes, tDes, fLoc, f, tau, fTot } = tmp;
       const s = this.sumergida;
       const arr = [P.arrastreAire[0] + (P.arrastreAgua[0] - P.arrastreAire[0]) * s, P.arrastreAire[1] + (P.arrastreAgua[1] - P.arrastreAire[1]) * s];
@@ -168,15 +178,18 @@
       this.rumbo = Math.atan2(-fw.x, -fw.z);
       qYaw.setFromAxisAngle(tmp.eje, this.rumbo);
 
-      this.ultimaSube = ent.sube;
-      const hayMando = Math.abs(ent.mx) + Math.abs(ent.mz) + Math.abs(ent.sube) > 0.06;
+      const ajusteTotal = ent.ajuste ? Math.abs(ent.ajuste[0]) + Math.abs(ent.ajuste[1]) + Math.abs(ent.ajuste[2]) : 0;
+      const pideSubir = manual ? ent.manual.reduce((t, m, i) => t + (ent.apagado && ent.apagado[i] === true ? 0 : m.int), 0) > 0.78 : false;
+      this.ultimaSube = manual ? (pideSubir ? 1 : 0) : Math.max(ent.sube, ajusteTotal > 0.3 ? 1 : 0);
+      const hayMando = manual || Math.abs(ent.mx) + Math.abs(ent.mz) + Math.abs(ent.sube) > 0.06;
       // Despegue / aterrizaje
       if (this.aterrizada) {
-        if (ent.sube > 0.15 || ent.impulso) this.aterrizada = false;
+        if (ent.sube > 0.15 || ent.impulso || ajusteTotal > 0.3) this.aterrizada = false;
+        if (pideSubir) this.aterrizada = false;
       }
 
       // Impulso: concentración de los tres campos
-      this.impulsando = ent.impulso && this.energia > 0.02 && !this.aterrizada;
+      this.impulsando = !manual && ent.impulso && this.energia > 0.02 && !this.aterrizada;
       if (this.impulsando) this.energia = Math.max(0, this.energia - P.energiaImpulso * dt);
       else this.energia = Math.min(1, this.energia + P.recargaEnergia * dt);
 
@@ -198,14 +211,30 @@
 
       // --- ESTABILIZADOR: mantener la nave casi nivelada (inclinación visual leve)
       up.set(0, 1, 0).applyQuaternion(this.q);
-      upT.set(fDes.x * 0.02, 1, fDes.z * 0.02);
+      if (manual) upT.set(0, 1, 0);
+      else upT.set(fDes.x * 0.02, 1, fDes.z * 0.02);
       const hz = Math.hypot(upT.x, upT.z), lim = Math.tan(P.inclinVisual);
       if (hz > lim) { upT.x *= lim / hz; upT.z *= lim / hz; }
       upT.normalize();
-      tDes.crossVectors(up, upT).multiplyScalar(26);              // proporcional
+      // niveles: completo (siempre nivela), parcial (solo pasados 25° o si va a volcar), apagado
+      const inclin = Math.acos(Math.max(-1, Math.min(1, up.y)));
+      this.inclinacion = inclin;
+      // al quedar volcada en el suelo, el estabilizador vuelve solo para enderezarla
+      if (this.enSuelo && inclin > 0.9) this.tVolcada = (this.tVolcada || 0) + dt; else this.tVolcada = 0;
+      let kp = 26, kd = 7, zona = 0;
+      if (estab === 'parcial') { kd = 2.5; zona = inclin > 1.6 ? 0 : 0.44; }
+      if (estab === 'apagado') { kp = 0; kd = 0; }
+      if (this.tVolcada > 1.5) { kp = 26; kd = 7; zona = 0; }
+      tDes.crossVectors(up, upT);
+      const sinE = tDes.length();
+      if (sinE > 1e-6) {
+        const angE = Math.atan2(sinE, up.dot(upT));
+        tDes.multiplyScalar(kp * (Math.max(0, angE - zona) + 0.12 * Math.min(angE, zona)) / sinE);   // proporcional
+      }
       const wy = this.w.dot(up);
-      tDes.addScaledVector(this.w, -7).addScaledVector(up, 7 * wy); // derivativo (sin tocar el giro)
-      tDes.addScaledVector(up, (-ent.giro * P.giroMax - wy) * 6);  // giro deseado
+      tDes.addScaledVector(this.w, -kd).addScaledVector(up, kd * wy); // derivativo (sin tocar el giro)
+      if (!manual) tDes.addScaledVector(up, (-ent.giro * P.giroMax - wy) * 6);  // giro deseado
+      else if (estab !== 'apagado') tDes.addScaledVector(up, -wy * 2);
       // pasar a coordenadas locales y multiplicar por la inercia
       qi.copy(this.q).invert();
       tDes.applyQuaternion(qi).multiply(P.inercia);
@@ -218,10 +247,18 @@
       const h = -tDes.y / (3 * R);
       const fMax = P.fuerzaMax * (this.impulsando ? 1.1 : 1);
       for (let i = 0; i < 3; i++) {
-        f.copy(fLoc).divideScalar(3);
+        if (manual) {
+          // Gravity Lab: el jugador fija intensidad y orientación de cada campo
+          const m = ent.manual[i];
+          f.set(Math.tan(m.tl), 1, -Math.tan(m.tf)).normalize().multiplyScalar(m.int * P.fuerzaMax);
+        } else f.copy(fLoc).divideScalar(3);
         f.y += dif[i];
         f.addScaledVector(TANGENTES[i], h);
+        if (ent.ajuste) f.y += ent.ajuste[i] * P.fuerzaMax * (estab === 'completo' ? 0.5 : 0.3); // Modo Piloto: corrección del jugador
         if (this.aterrizada) f.set(0, P.g / 3 * 0.15, 0);          // en reposo: campos al mínimo
+        // emisor apagado (true) o dañado ('danado': como mucho, la mitad de su parte del peso)
+        if (ent.apagado && ent.apagado[i] === true) f.set(0, 0, 0);
+        else if (ent.apagado && ent.apagado[i] === 'danado') { const lm = P.g / 6; if (f.length() > lm) f.setLength(lm); }
         // límites físicos del emisor
         if (f.y < 0) f.y = 0;
         const fh = Math.hypot(f.x, f.z), fhMax = f.y * (this.impulsando ? P.inclinImpulso : P.inclinMax) + 0.5;
@@ -229,7 +266,7 @@
         const m = f.length();
         if (m > fMax) f.multiplyScalar(fMax / m);
         // respuesta temporal
-        this.fuerzas[i].lerp(f, 1 - Math.exp(-dt / P.respuesta));
+        this.fuerzas[i].lerp(f, 1 - Math.exp(-dt / (ent.respuesta || P.respuesta)));
         this.intensidad[i] = this.fuerzas[i].length() / P.fuerzaMax;
       }
 
@@ -243,7 +280,7 @@
       fTot.y += -P.g + P.flotabilidad * s;
       fTot.addScaledVector(this.v, -(arr[0] + arr[1] * vel));
       // campo de inercia: frenado en seco al soltar los mandos
-      if (!hayMando && !this.impulsando && !this.aterrizada && vel > 0.05) {
+      if (ent.inercia !== false && !hayMando && !this.impulsando && !this.aterrizada && vel > 0.05) {
         const fr = Math.min(P.campoInercia, vel * 3);
         fTot.addScaledVector(this.v, -fr / vel);
       }
@@ -253,6 +290,9 @@
       // rotación: α = I⁻¹ τ (local) -> mundo
       tau.divide(P.inercia).applyQuaternion(this.q);
       this.w.addScaledVector(tau, dt);
+      // autonivelación del campo (ficticia): la nave tiende a volver a la horizontal
+      v.set(0, 1, 0).applyQuaternion(this.q);
+      this.w.addScaledVector(v2.crossVectors(v, tmp.eje), (estab === 'apagado' ? P.autonivel * 0.5 : P.autonivel) * dt);
       this.w.multiplyScalar(Math.exp(-P.amortAngular * dt));
       const ang = this.w.length();
       if (ang > 1e-6) {
@@ -294,10 +334,11 @@
       else this.aterrizadaTiempo = 0;
       if (this.aterrizadaTiempo > 30) this.aterrizada = true;
       // límites de la zona de pruebas
-      const lim = 1900;
-      if (Math.abs(this.p.x) > lim) { this.p.x = Math.sign(this.p.x) * lim; this.v.x *= -0.3; this.eventos.push({ tipo: 'limite' }); }
-      if (Math.abs(this.p.z) > lim) { this.p.z = Math.sign(this.p.z) * lim; this.v.z *= -0.3; this.eventos.push({ tipo: 'limite' }); }
-      if (this.p.y > 700) { this.p.y = 700; this.v.y = Math.min(this.v.y, 0); this.eventos.push({ tipo: 'techo' }); }
+      const L = mundo.limites || { cx: 0, cz: 0, r: 1900, techo: 700 };
+      const lx = this.p.x - L.cx, lz = this.p.z - L.cz;
+      if (Math.abs(lx) > L.r) { this.p.x = L.cx + Math.sign(lx) * L.r; this.v.x *= -0.3; this.eventos.push({ tipo: 'limite' }); }
+      if (Math.abs(lz) > L.r) { this.p.z = L.cz + Math.sign(lz) * L.r; this.v.z *= -0.3; this.eventos.push({ tipo: 'limite' }); }
+      if (this.p.y > L.techo) { this.p.y = L.techo; this.v.y = Math.min(this.v.y, 0); this.eventos.push({ tipo: 'techo' }); }
     }
 
     sincronizar(t = 0) {
@@ -321,4 +362,5 @@
   SM.Nave = Nave;
   SM.Nave.P = P;
   SM.Nave.NOMBRES = NOMBRES;
+  SM.Nave.POS_EMISORES = POS_EMISORES;
 })();

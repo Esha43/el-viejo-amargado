@@ -95,7 +95,7 @@ body.bajo-agua #tinte{opacity:1}
 
 /* Menú y resultados */
 .capa{position:fixed;inset:0;display:flex;align-items:center;padding:calc(20px + var(--sa-t)) calc(24px + var(--sa-r)) calc(20px + var(--sa-b)) calc(24px + var(--sa-l));background:linear-gradient(90deg,rgba(2,10,22,.92) 0%,rgba(2,10,22,.7) 42%,rgba(2,10,22,0) 72%);overflow:auto}
-.menu-col{max-width:430px;display:flex;flex-direction:column;gap:14px}
+.menu-col{max-width:430px;display:flex;flex-direction:column;gap:14px;margin-block:auto}
 h1{margin:0;font:800 clamp(30px,5.4vw,52px)/1.02 Orbitron,sans-serif;letter-spacing:1px;background:linear-gradient(180deg,#fff,#b9c7d6 55%,#7f93a8);-webkit-background-clip:text;background-clip:text;color:transparent}
 h1 span{display:block;font-size:.5em;color:var(--cian);-webkit-text-fill-color:var(--cian);letter-spacing:3px;margin-top:4px}
 .lema{margin:0;font-size:18px;color:#bfe9f7;letter-spacing:2px}
@@ -120,7 +120,56 @@ h1 span{display:block;font-size:.5em;color:var(--cian);-webkit-text-fill-color:v
 body.vertical #girar{display:grid;position:fixed;inset:0;place-items:center;background:rgba(2,10,22,.94);text-align:center;padding:30px;font-size:20px;z-index:20}
 #girar .movil{width:46px;height:78px;border:3px solid var(--cian);border-radius:10px;margin:0 auto 16px;animation:girar 2s ease-in-out infinite}
 @keyframes girar{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
-@media (max-height:420px){.em .tubo{height:30px}#emisores{padding:6px 10px;gap:10px}.em b{width:22px;height:22px;font-size:11px}h1{font-size:30px}.btn{padding:9px 14px;font-size:17px}.menu-col{gap:9px}.ayuda{display:none}#radar{width:96px;height:96px}.dato b{font-size:22px}.stick{transform:scale(.88)}#btn-impulso{right:calc(170px + var(--sa-r));bottom:calc(100px + var(--sa-b))}}
+/* Modo Piloto */
+body.piloto #emisores{pointer-events:auto}
+body.piloto .em{cursor:ns-resize;touch-action:none;padding:2px 4px;border-radius:8px}
+body.piloto .em .tubo{height:58px;width:16px}
+body.piloto .em.activo{background:rgba(95,227,255,.15)}
+.em.danado b{border-style:dashed;opacity:.55}
+.em.danado .tubo::after{content:"50%";position:absolute;inset:auto 0 2px;font-size:9px;text-align:center;color:#fff}
+#nivel{width:84px;height:84px;display:none}
+body.piloto #nivel{display:block}
+#emisores{display:flex;gap:10px;align-items:center}
+#btn-estab{display:none;width:auto;padding:0 8px;font-size:10px;letter-spacing:1px}
+body.piloto #btn-estab{display:grid}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid rgba(95,227,255,.4);background:rgba(6,30,52,.7);font-size:15px}
+.seg button.sel{background:rgba(95,227,255,.28);border-color:var(--cian);color:#fff}
+.seg-tit{font-size:13px;color:#9fd8ea;margin:0 0 -6px}
+/* Cabina en primera persona */
+#cabina{position:fixed;inset:0;pointer-events:none;display:none;background:
+ radial-gradient(ellipse 120% 70% at 50% 8%,transparent 62%,rgba(10,18,28,.92) 63%),
+ linear-gradient(180deg,transparent 86%,rgba(16,26,38,.9) 87%)}
+#cabina::before{content:"";position:absolute;left:50%;bottom:13%;width:46%;height:2px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,rgba(95,227,255,.7),transparent)}
+body.cabina:not([data-modo=menu]) #cabina{display:block}
+/* Gravity Lab */
+#lab-panel{position:fixed;left:calc(10px + var(--sa-l));top:calc(128px + var(--sa-t));bottom:calc(10px + var(--sa-b));width:min(330px,40vw);overflow:auto;padding:10px 12px;display:none;flex-direction:column;gap:8px;pointer-events:auto;touch-action:pan-y;font-size:14px}
+body.en-lab #lab-panel{display:flex}
+body.en-lab.lab-plegado #lab-panel{bottom:auto;overflow:hidden}
+body.en-lab.lab-plegado #lab-panel > :not(#lab-cab){display:none!important}
+#lab-cab{display:flex;justify-content:space-between;align-items:center;font:800 14px Orbitron,sans-serif;color:var(--cian)}
+#lab-plegar{min-width:44px;min-height:32px;border-radius:8px;border:1px solid rgba(95,227,255,.4);background:none;font-size:12px}
+#lab-panel label{display:flex;flex-direction:column;font-size:13px;color:#cfe9f3;gap:2px}
+#lab-panel label span{float:right;color:#fff}
+#lab-panel input[type=range]{width:100%;accent-color:var(--cian);height:22px}
+.lab-em{border:1px solid rgba(95,227,255,.25);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:4px}
+.lab-em-cab{display:flex;justify-content:space-between;align-items:center}
+.lab-em-cab b{font:800 14px Orbitron,sans-serif}
+.lab-em-cab label{flex-direction:row!important;align-items:center;gap:6px}
+.lab-em.em-a b{color:#ff8a95}.lab-em.em-b b{color:#7ff2ad}.lab-em.em-c b{color:#ffe48a}
+.btn-mini{min-height:36px;margin-top:4px;border-radius:8px;border:1px solid rgba(95,227,255,.4);background:rgba(6,30,52,.7);font-size:13px;width:100%}
+#lab-emisores{display:flex;flex-direction:column;gap:6px}
+.lab-exp-item{display:block;width:100%;text-align:left;min-height:34px;margin:2px 0;padding:4px 8px;border-radius:8px;border:1px solid rgba(95,227,255,.2);background:none;font-size:13px}
+.lab-exp-item.sel{border-color:var(--oro);color:#ffd27a}
+.lab-exp-item.hecho{color:#7ff2ad}
+#lab-pista{margin:0;font-size:13px;color:#cfe9f3;font-weight:500}
+#lab-diario{font-size:12px;color:#ffd27a}
+body.en-lab #crono,body.en-lab #flecha{display:none!important}
+body.en-lab.lab-manual .zona,body.en-lab.lab-manual #btn-impulso{display:none}
+body.en-lab:not(.lab-plegado) #zona-izq{display:none}
+#aviso.descubre{font-size:16px;border-color:rgba(255,176,32,.7);max-width:min(620px,90vw)}
+#aviso.descubre::before{content:"DESCUBRIMIENTO · ";color:var(--oro);font:700 12px Orbitron,sans-serif}
+@media (max-height:420px){#lab-panel{top:calc(112px + var(--sa-t))}.btn small{display:none}.capa{align-items:flex-start}body.piloto .em .tubo{height:40px}#nivel{width:64px;height:64px}.em .tubo{height:30px}#emisores{padding:6px 10px;gap:10px}.em b{width:22px;height:22px;font-size:11px}h1{font-size:30px}.btn{padding:9px 14px;font-size:17px}.menu-col{gap:9px}.ayuda{display:none}#radar{width:96px;height:96px}.dato b{font-size:22px}.stick{transform:scale(.88)}#btn-impulso{right:calc(170px + var(--sa-r));bottom:calc(100px + var(--sa-b))}}
 @media (prefers-reduced-motion:reduce){#girar .movil,#linea-agua.activo,#destello.activo{animation:none}}
 </style>
 </head>
@@ -130,6 +179,7 @@ body.vertical #girar{display:grid;position:fixed;inset:0;place-items:center;back
 <div id="tinte"></div>
 <div id="linea-agua"></div>
 <div id="destello"></div>
+<div id="cabina"></div>
 
 <div id="hud">
   <div id="instr">
@@ -143,10 +193,12 @@ body.vertical #girar{display:grid;position:fixed;inset:0;place-items:center;back
       <button class="panel btn-peq" id="btn-pausa" aria-label="Menú">II</button>
       <button class="panel btn-peq" id="btn-camara" aria-label="Cambiar cámara">CAM</button>
       <button class="panel btn-peq" id="btn-sonido" aria-label="Sonido">SON</button>
+      <button class="panel btn-peq" id="btn-estab" aria-label="Estabilizador">EST</button>
     </div>
     <canvas id="radar" width="236" height="236" class="panel"></canvas>
   </div>
   <div class="panel mando" id="emisores">
+    <canvas id="nivel" width="168" height="168" aria-label="Indicador de equilibrio"></canvas>
     <div class="em-col">
       <div class="em-fila">
         <div class="em a"><div class="tubo"><span id="em-0"></span></div><b>A</b></div>
@@ -162,6 +214,23 @@ body.vertical #girar{display:grid;position:fixed;inset:0;place-items:center;back
   <div id="flecha" class="oculta"><div class="pico"></div><div id="flecha-d"></div></div>
 </div>
 <div id="aviso"></div>
+<div class="panel" id="lab-panel">
+  <div id="lab-cab">GRAVITY LAB <button id="lab-plegar" aria-label="Plegar panel">▾</button></div>
+  <p class="seg-tit">Control</p>
+  <div class="seg"><button data-lab-control="asistido">Asistido</button><button data-lab-control="manual">Manual</button></div>
+  <div id="lab-emisores" hidden></div>
+  <p class="seg-tit">Estabilizador</p>
+  <div class="seg"><button data-lab-estab="completo">Completo</button><button data-lab-estab="parcial">Parcial</button><button data-lab-estab="apagado">Apagado</button></div>
+  <label><span style="display:flex;justify-content:space-between">Respuesta de los emisores <span id="lab-resp-v">0.07 s</span></span><input type="range" id="lab-resp" min="5" max="40" value="7"></label>
+  <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="lab-inercia" checked> Campo de inercia (frena al soltar)</label>
+  <p class="seg-tit">Tiempo</p>
+  <div class="seg"><button data-lab-tiempo="1">Normal</button><button data-lab-tiempo="0.25">Lento</button><button data-lab-tiempo="0">Congelado</button></div>
+  <button class="btn-mini" id="lab-reiniciar">Reiniciar nave</button>
+  <p class="seg-tit">Experimentos</p>
+  <div id="lab-exp"></div>
+  <p id="lab-pista"></p>
+  <div id="lab-diario"></div>
+</div>
 
 <div class="capa" id="menu">
   <div class="menu-col">
@@ -170,12 +239,15 @@ body.vertical #girar{display:grid;position:fixed;inset:0;place-items:center;back
     <div class="grande">
       <button class="btn oro" id="btn-circuito">Circuito mixto de anillos<small>Aire y agua contra el reloj · Pacific Test Zone</small></button>
       <button class="btn" id="btn-libre">Vuelo libre<small>Aprende a pilotar con el instructor</small></button>
+      <button class="btn" id="btn-lab">Gravity Lab<small>Experimenta con los tres emisores, sin penalizaciones</small></button>
     </div>
+    <p class="seg-tit">Pilotaje</p>
+    <div class="seg"><button data-pilotaje="arcade">Arcade</button><button data-pilotaje="piloto">Piloto (emisores a mano)</button></div>
     <div id="record-menu"></div>
     <button class="btn" id="btn-instalar" hidden>Instalar en el móvil<small>Juega desde la pantalla de inicio, también sin conexión</small></button>
     <p class="ayuda" id="ayuda-tactil">Pulgar izquierdo: mover sin girar. Pulgar derecho: subir, bajar y girar. Suelta todo para frenar en seco.</p>
-    <p class="ayuda" id="ayuda-teclado"><kbd>W A S D</kbd> mover · <kbd>↑</kbd><kbd>↓</kbd> subir y bajar · <kbd>←</kbd><kbd>→</kbd> girar · <kbd>F</kbd> impulso · <kbd>V</kbd> cámara · <kbd>R</kbd> reiniciar</p>
-    <p class="pie">Prototype 0.1 · La propulsión gravitatoria de este juego es ficticia. · © 2026 Emilio</p>
+    <p class="ayuda" id="ayuda-teclado"><kbd>W A S D</kbd> mover · <kbd>↑</kbd><kbd>↓</kbd> subir y bajar · <kbd>←</kbd><kbd>→</kbd> girar · <kbd>F</kbd> impulso · <kbd>T</kbd><kbd>G</kbd> <kbd>Y</kbd><kbd>H</kbd> <kbd>U</kbd><kbd>J</kbd> emisores A B C (Piloto) · <kbd>X</kbd> estabilizador · <kbd>V</kbd> cámara · <kbd>R</kbd> reiniciar</p>
+    <p class="pie">Versión 0.2 · La propulsión gravitatoria de este juego es ficticia. · © 2026 Emilio</p>
   </div>
 </div>
 
@@ -221,6 +293,7 @@ body.vertical #girar{display:grid;position:fixed;inset:0;place-items:center;back
 <script src="nave.js"></script>
 <script src="controles.js"></script>
 <script src="audio.js"></script>
+<script src="lab.js"></script>
 <script src="juego.js"></script>
 </body>
 </html>

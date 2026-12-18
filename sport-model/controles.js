@@ -5,6 +5,10 @@
   const SM = window.SM = window.SM || {};
 
   const ent = { mx: 0, mz: 0, sube: 0, giro: 0, impulso: false };
+  // Modo Piloto: corrección de cada emisor (arrastrando su indicador) y emisores dañados
+  const ajusteTactil = [0, 0, 0];
+  const danado = [false, false, false];
+  const TECLAS_EM = [['KeyT', 'KeyG'], ['KeyY', 'KeyH'], ['KeyU', 'KeyJ']];
   const teclas = new Set();
   const RADIO = 56;
 
@@ -67,6 +71,27 @@
       btn.addEventListener('pointerup', fin);
       btn.addEventListener('pointercancel', fin);
 
+      // indicadores de emisores como deslizadores (Modo Piloto y Gravity Lab)
+      document.querySelectorAll('#emisores .em').forEach((el, i) => {
+        let id = null, y0 = 0, largo = null, movido = false;
+        el.addEventListener('pointerdown', e => {
+          if (!document.body.classList.contains('piloto')) return;
+          id = e.pointerId; y0 = e.clientY; movido = false;
+          el.setPointerCapture(id); el.classList.add('activo');
+          largo = setTimeout(() => { if (!movido) { danado[i] = !danado[i]; el.classList.toggle('danado', danado[i]); try { navigator.vibrate && navigator.vibrate(40); } catch (x) { /* */ } } }, 650);
+          e.preventDefault(); e.stopPropagation();
+        });
+        el.addEventListener('pointermove', e => {
+          if (e.pointerId !== id) return;
+          const d = (y0 - e.clientY) / 45;
+          if (Math.abs(y0 - e.clientY) > 8) movido = true;
+          ajusteTactil[i] = Math.max(-1, Math.min(1, d));
+        });
+        const fin = e => { if (e.pointerId !== id) return; id = null; ajusteTactil[i] = 0; clearTimeout(largo); el.classList.remove('activo'); };
+        el.addEventListener('pointerup', fin);
+        el.addEventListener('pointercancel', fin);
+      });
+
       addEventListener('keydown', e => { teclas.add(e.code); if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); });
       addEventListener('keyup', e => teclas.delete(e.code));
       addEventListener('blur', () => teclas.clear());
@@ -82,10 +107,13 @@
         ent.sube = Math.max(-1, Math.min(1, curva(der.y) + ky));
         ent.giro = Math.max(-1, Math.min(1, curva(der.x) + kg));
         ent.impulso = tocandoImpulso || teclas.has('KeyF') || teclas.has('Enter');
+        ent.ajuste = ajusteTactil.map((a, i) => Math.max(-1, Math.min(1, a + k(TECLAS_EM[i][0]) - k(TECLAS_EM[i][1]))));
+        ent.apagado = danado.map(d => d ? 'danado' : false);
         return ent;
       };
     },
     leer() { return ent; },
+    reparar() { danado.fill(false); document.querySelectorAll('#emisores .em').forEach(el => el.classList.remove('danado')); },
     tecla(c) { return teclas.has(c); }
   };
 })();
