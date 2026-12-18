@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Sport Model: The Unknown</title>
+<meta name="claude:search" content="Prototipo jugable de un videojuego 3D de pilotaje: llevas un platillo volante metálico con tres emisores gravitatorios por una isla tropical, vuelas, te sumerges en el mar y completas un circuito mixto de anillos aéreos y submarinos contrarreloj. Controles táctiles con dos joysticks o teclado, HUD holográfico azul, radar y medallas.">
+<meta name="theme-color" content="#04121f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--cian:#5fe3ff;--oro:#ffb020;--tinta:#e8f7ff;--fondo:#04121f;--panel:rgba(4,22,38,.62);--sa-l:env(safe-area-inset-left,0px);--sa-r:env(safe-area-inset-right,0px);--sa-t:env(safe-area-inset-top,0px);--sa-b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--fondo);color:var(--tinta);font:600 16px/1.3 Rajdhani,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#lienzo,#lienzo canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--cian);outline-offset:3px}
+[hidden]{display:none!important}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(10px + var(--sa-t)) calc(14px + var(--sa-r)) calc(10px + var(--sa-b)) calc(14px + var(--sa-l))}
+body[data-modo=menu] #hud,body[data-modo=resultado] #hud .mando{display:none}
+.panel{background:var(--panel);border:1px solid rgba(95,227,255,.35);border-radius:10px;box-shadow:0 0 18px rgba(95,227,255,.12) inset;backdrop-filter:blur(3px)}
+#instr{position:absolute;left:calc(14px + var(--sa-l));top:calc(10px + var(--sa-t));display:flex;flex-direction:column;gap:6px}
+.dato{padding:4px 12px;display:flex;align-items:baseline;gap:6px;min-width:128px}
+.dato b{font:800 28px/1 Orbitron,sans-serif;letter-spacing:.5px}
+.dato small{font-size:13px;color:#9fd8ea}
+.dato i{font-style:normal;font-size:12px;color:var(--cian);width:34px}
+body.nave-agua #alt-caja{border-color:rgba(176,107,255,.7)}
+#estado{font:600 12px Orbitron,sans-serif;color:var(--cian);letter-spacing:1px;padding-left:4px}
+#radar-caja{position:absolute;right:calc(14px + var(--sa-r));top:calc(10px + var(--sa-t));display:flex;gap:8px;align-items:flex-start;pointer-events:auto}
+#radar{width:118px;height:118px;border-radius:50%}
+.btn-peq{width:44px;height:44px;border-radius:10px;font:700 12px Orbitron,sans-serif;display:grid;place-items:center}
+#btn-sonido.off{opacity:.45;text-decoration:line-through}
+.botonera{display:flex;flex-direction:column;gap:6px}
+#crono{position:absolute;left:50%;top:calc(10px + var(--sa-t));transform:translateX(-50%);text-align:center;padding:4px 16px}
+#crono-t{font:800 24px Orbitron,sans-serif}
+#crono-a{font-size:13px;color:#ffd27a}
+#emisores{position:absolute;left:50%;bottom:calc(12px + var(--sa-b));transform:translateX(-50%);display:flex;gap:14px;padding:8px 14px;align-items:flex-end}
+.em{display:flex;flex-direction:column;align-items:center;gap:4px}
+.em .tubo{width:12px;height:46px;border-radius:6px;background:rgba(255,255,255,.08);position:relative;overflow:hidden}
+.em .tubo span{position:absolute;left:0;right:0;bottom:0;height:0;border-radius:6px}
+.em b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 13px Orbitron,sans-serif;border:2px solid}
+.em.a b{border-color:#ff4d5e;color:#ff8a95}.em.a span{background:#ff4d5e}
+.em.b b{border-color:#38e07b;color:#7ff2ad}.em.b span{background:#38e07b}
+.em.c b{border-color:#ffd23f;color:#ffe48a}.em.c span{background:#ffd23f}
+#energia-caja{width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:2px;overflow:hidden;grid-column:1/-1}
+#energia{height:100%;background:linear-gradient(90deg,#2aa8ff,var(--cian));width:100%}
+.em-col{display:flex;flex-direction:column;gap:6px;align-items:center}
+.em-fila{display:flex;gap:14px}
+
+/* Mandos táctiles */
+.zona{position:fixed;bottom:0;top:30%;pointer-events:auto;touch-action:none}
+#zona-izq{left:0;width:42%}
+#zona-der{right:0;width:42%}
+.stick{position:absolute;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(95,227,255,.45);background:radial-gradient(circle,rgba(95,227,255,.08),rgba(4,22,38,.35));pointer-events:none;transition:opacity .2s}
+.stick.izq{left:calc(110px + var(--sa-l));top:calc(100% - 100px - var(--sa-b))}
+.stick.der{left:calc(100% - 110px - var(--sa-r));top:calc(100% - 100px - var(--sa-b))}
+.stick .bola{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#bff4ff,#2aa8ff 60%,#0a4a7a);box-shadow:0 0 16px rgba(95,227,255,.6)}
+.stick.der::before,.stick.der::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border:8px solid transparent}
+.stick.der::before{top:6px;border-bottom-color:rgba(95,227,255,.6)}
+.stick.der::after{bottom:6px;border-top-color:rgba(95,227,255,.6)}
+.stick.izq::before{content:"MOVER";position:absolute;bottom:-20px;width:100%;text-align:center;font-size:11px;color:#9fd8ea;letter-spacing:1px}
+.stick.der .bola::after{content:"";position:absolute;inset:0}
+.stick.activo{border-color:var(--cian)}
+#btn-impulso{position:fixed;right:calc(196px + var(--sa-r));bottom:calc(120px + var(--sa-b));width:74px;height:74px;border-radius:50%;pointer-events:auto;border:2px solid rgba(255,176,32,.8);background:radial-gradient(circle,rgba(255,176,32,.35),rgba(4,22,38,.5));font:800 10px Orbitron,sans-serif;letter-spacing:.5px;touch-action:none}
+#btn-impulso.activo{background:radial-gradient(circle,rgba(255,210,120,.9),rgba(255,140,20,.5));box-shadow:0 0 24px rgba(255,176,32,.8)}
+body:not(.tactil) .zona,body:not(.tactil) #btn-impulso{display:none}
+
+/* Flecha al anillo */
+#flecha{position:fixed;transform:translate(-50%,-50%);pointer-events:none;text-align:center}
+#flecha.oculta{display:none}
+#flecha .pico{width:0;height:0;border:12px solid transparent;border-left:20px solid var(--oro);margin:auto;filter:drop-shadow(0 0 6px rgba(255,176,32,.8));transform:rotate(var(--giro))}
+#flecha.marca .pico{display:none}
+#flecha-d{font:700 13px Orbitron,sans-serif;color:#ffd27a;text-shadow:0 1px 3px #000}
+
+/* Avisos */
+#aviso{position:fixed;left:50%;top:calc(84px + var(--sa-t));transform:translate(-50%,-8px);max-width:min(560px,86vw);padding:8px 16px;border-radius:10px;background:rgba(4,22,38,.82);border:1px solid rgba(95,227,255,.4);text-align:center;font-size:17px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none}
+#aviso.visible{opacity:1;transform:translate(-50%,0)}
+#aviso.radio::before{content:"RADIO · ";color:var(--cian);font:700 12px Orbitron,sans-serif}
+#aviso.grande{font:800 24px Orbitron,sans-serif;color:var(--oro);border-color:rgba(255,176,32,.6)}
+
+/* Efectos de pantalla */
+#tinte{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,rgba(120,220,255,.18),rgba(0,40,70,.45));opacity:0;transition:opacity .25s}
+body.bajo-agua #tinte{opacity:1}
+#linea-agua{position:fixed;left:0;right:0;top:0;height:100%;pointer-events:none;opacity:0;background:linear-gradient(180deg,rgba(180,240,255,.55),rgba(255,255,255,0) 40%)}
+#linea-agua.activo{animation:linea .5s ease-out}
+@keyframes linea{0%{opacity:1;transform:translateY(-10%)}100%{opacity:0;transform:translateY(40%)}}
+#destello{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 120px rgba(95,227,255,.9)}
+#destello.activo{animation:destello .5s ease-out}
+@keyframes destello{0%{opacity:1}100%{opacity:0}}
+
+/* Menú y resultados */
+.capa{position:fixed;inset:0;display:flex;align-items:center;padding:calc(20px + var(--sa-t)) calc(24px + var(--sa-r)) calc(20px + var(--sa-b)) calc(24px + var(--sa-l));background:linear-gradient(90deg,rgba(2,10,22,.92) 0%,rgba(2,10,22,.7) 42%,rgba(2,10,22,0) 72%);overflow:auto}
+.menu-col{max-width:430px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font:800 clamp(30px,5.4vw,52px)/1.02 Orbitron,sans-serif;letter-spacing:1px;background:linear-gradient(180deg,#fff,#b9c7d6 55%,#7f93a8);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 span{display:block;font-size:.5em;color:var(--cian);-webkit-text-fill-color:var(--cian);letter-spacing:3px;margin-top:4px}
+.lema{margin:0;font-size:18px;color:#bfe9f7;letter-spacing:2px}
+.grande{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.btn{padding:14px 18px;border-radius:12px;border:1px solid rgba(95,227,255,.55);background:linear-gradient(180deg,rgba(30,90,140,.55),rgba(6,30,52,.75));text-align:left;font-size:19px;font-weight:700;display:flex;flex-direction:column;min-height:44px}
+.btn small{font-size:14px;font-weight:500;color:#9fd8ea}
+.btn.oro{border-color:rgba(255,176,32,.8);background:linear-gradient(180deg,rgba(255,176,32,.35),rgba(60,30,4,.6))}
+.btn:hover{filter:brightness(1.15)}
+#record-menu{font-size:15px;color:#ffd27a}
+.ayuda{font-size:14px;font-weight:500;color:#a9c9d6;margin:0}
+.ayuda kbd{font:600 12px Orbitron,sans-serif;border:1px solid #4a7a90;border-radius:4px;padding:1px 4px}
+.pie{font-size:12px;font-weight:500;color:#7fa3b3;margin:0}
+#resultado .menu-col{background:rgba(4,22,38,.85);border:1px solid rgba(95,227,255,.4);border-radius:16px;padding:22px;margin:auto}
+#resultado .capa-in{width:100%;display:flex}
+#res-tiempo{font:800 44px Orbitron,sans-serif}
+.medalla{font:800 20px Orbitron,sans-serif}
+.medalla.oro{color:#ffcf4a}.medalla.plata{color:#d8e3ee}.medalla.bronce{color:#e39a5b}.medalla.sin-medalla{color:#8fb0c0}
+.fila{display:flex;gap:10px;flex-wrap:wrap}
+.fila .btn{flex:1;text-align:center;align-items:center}
+#cargando{position:fixed;inset:0;display:grid;place-items:center;background:var(--fondo);font:700 18px Orbitron,sans-serif;color:var(--cian);letter-spacing:2px}
+#girar{display:none}
+body.vertical #girar{display:grid;position:fixed;inset:0;place-items:center;background:rgba(2,10,22,.94);text-align:center;padding:30px;font-size:20px;z-index:20}
+#girar .movil{width:46px;height:78px;border:3px solid var(--cian);border-radius:10px;margin:0 auto 16px;animation:girar 2s ease-in-out infinite}
+@keyframes girar{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (max-height:420px){.em .tubo{height:30px}#emisores{padding:6px 10px;gap:10px}.em b{width:22px;height:22px;font-size:11px}h1{font-size:30px}.btn{padding:9px 14px;font-size:17px}.menu-col{gap:9px}.ayuda{display:none}#radar{width:96px;height:96px}.dato b{font-size:22px}.stick{transform:scale(.88)}#btn-impulso{right:calc(170px + var(--sa-r));bottom:calc(100px + var(--sa-b))}}
+@media (prefers-reduced-motion:reduce){#girar .movil,#linea-agua.activo,#destello.activo{animation:none}}
+</style>
+</head>
+<body data-modo="menu">
+<div id="cargando">CARGANDO ZONA DE PRUEBAS…</div>
+<div id="lienzo"></div>
+<div id="tinte"></div>
+<div id="linea-agua"></div>
+<div id="destello"></div>
+
+<div id="hud">
+  <div id="instr">
+    <div class="panel dato"><i>VEL</i><b id="vel">0</b><small>km/h</small></div>
+    <div class="panel dato" id="alt-caja"><i id="alt-etq">ALT</i><b id="alt">0</b><small>m</small></div>
+    <div id="estado">POSADA</div>
+  </div>
+  <div class="panel" id="crono" hidden><div id="crono-t">0:00.00</div><div id="crono-a">Anillo 1/13</div></div>
+  <div id="radar-caja">
+    <div class="botonera">
+      <button class="panel btn-peq" id="btn-pausa" aria-label="Menú">II</button>
+      <button class="panel btn-peq" id="btn-camara" aria-label="Cambiar cámara">CAM</button>
+      <button class="panel btn-peq" id="btn-sonido" aria-label="Sonido">SON</button>
+    </div>
+    <canvas id="radar" width="236" height="236" class="panel"></canvas>
+  </div>
+  <div class="panel mando" id="emisores">
+    <div class="em-col">
+      <div class="em-fila">
+        <div class="em a"><div class="tubo"><span id="em-0"></span></div><b>A</b></div>
+        <div class="em b"><div class="tubo"><span id="em-1"></span></div><b>B</b></div>
+        <div class="em c"><div class="tubo"><span id="em-2"></span></div><b>C</b></div>
+      </div>
+      <div id="energia-caja"><div id="energia"></div></div>
+    </div>
+  </div>
+  <div class="zona mando" id="zona-izq"></div>
+  <div class="zona mando" id="zona-der"></div>
+  <button class="mando" id="btn-impulso">IMPULSO</button>
+  <div id="flecha" class="oculta"><div class="pico"></div><div id="flecha-d"></div></div>
+</div>
+<div id="aviso"></div>
+
+<div class="capa" id="menu">
+  <div class="menu-col">
+    <h1>SPORT MODEL<span>THE UNKNOWN</span></h1>
+    <p class="lema">Pilota. Explora. Descubre.</p>
+    <div class="grande">
+      <button class="btn oro" id="btn-circuito">Circuito mixto de anillos<small>Aire y agua contra el reloj · Pacific Test Zone</small></button>
+      <button class="btn" id="btn-libre">Vuelo libre<small>Aprende a pilotar con el instructor</small></button>
+    </div>
+    <div id="record-menu"></div>
+    <p class="ayuda" id="ayuda-tactil">Pulgar izquierdo: mover sin girar. Pulgar derecho: subir, bajar y girar. Suelta todo para frenar en seco.</p>
+    <p class="ayuda" id="ayuda-teclado"><kbd>W A S D</kbd> mover · <kbd>↑</kbd><kbd>↓</kbd> subir y bajar · <kbd>←</kbd><kbd>→</kbd> girar · <kbd>F</kbd> impulso · <kbd>V</kbd> cámara · <kbd>R</kbd> reiniciar</p>
+    <p class="pie">Prototype 0.1 · La propulsión gravitatoria de este juego es ficticia. · © 2026 Emilio</p>
+  </div>
+</div>
+
+<div class="capa" id="resultado" hidden>
+  <div class="capa-in">
+    <div class="menu-col">
+      <div class="lema">CIRCUITO COMPLETADO</div>
+      <div id="res-tiempo">0:00.00</div>
+      <div id="res-medalla" class="medalla"></div>
+      <p class="ayuda" id="res-detalle" style="display:block"></p>
+      <div class="fila">
+        <button class="btn oro" id="btn-repetir">Repetir</button>
+        <button class="btn" id="btn-res-menu">Menú</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="girar"><div><div class="movil"></div>Gira el móvil para pilotar en horizontal</div></div>
+
+<script>
+{
+  const t = matchMedia('(pointer: coarse)').matches;
+  document.body.classList.toggle('tactil', t);
+  document.getElementById(t ? 'ayuda-teclado' : 'ayuda-tactil').hidden = true;
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>window.THREE || document.write('<script src="three.min.js"><\/script>')</script>
+<script src="terreno.js"></script>
+<script src="mundo.js"></script>
+<script src="nave.js"></script>
+<script src="controles.js"></script>
+<script src="audio.js"></script>
+<script src="juego.js"></script>
+</body>
+</html>
