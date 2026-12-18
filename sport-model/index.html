@@ -172,6 +172,7 @@ body.vertical #girar{display:grid;position:fixed;inset:0;place-items:center;back
       <button class="btn" id="btn-libre">Vuelo libre<small>Aprende a pilotar con el instructor</small></button>
     </div>
     <div id="record-menu"></div>
+    <button class="btn" id="btn-instalar" hidden>Instalar en el móvil<small>Juega desde la pantalla de inicio, también sin conexión</small></button>
     <p class="ayuda" id="ayuda-tactil">Pulgar izquierdo: mover sin girar. Pulgar derecho: subir, bajar y girar. Suelta todo para frenar en seco.</p>
     <p class="ayuda" id="ayuda-teclado"><kbd>W A S D</kbd> mover · <kbd>↑</kbd><kbd>↓</kbd> subir y bajar · <kbd>←</kbd><kbd>→</kbd> girar · <kbd>F</kbd> impulso · <kbd>V</kbd> cámara · <kbd>R</kbd> reiniciar</p>
     <p class="pie">Prototype 0.1 · La propulsión gravitatoria de este juego es ficticia. · © 2026 Emilio</p>
@@ -200,6 +201,17 @@ body.vertical #girar{display:grid;position:fixed;inset:0;place-items:center;back
   const t = matchMedia('(pointer: coarse)').matches;
   document.body.classList.toggle('tactil', t);
   document.getElementById(t ? 'ayuda-teclado' : 'ayuda-tactil').hidden = true;
+}
+</script>
+<script>
+{
+  // Instalable como app (PWA): solo fuera del visor de Claude
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  let aviso = null;
+  const b = document.getElementById('btn-instalar');
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); aviso = e; b.hidden = false; });
+  b.addEventListener('click', () => { if (aviso) { aviso.prompt(); aviso.userChoice.finally(() => { aviso = null; b.hidden = true; }); } });
+  addEventListener('appinstalled', () => { b.hidden = true; });
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
