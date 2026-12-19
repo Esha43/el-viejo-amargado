@@ -1,0 +1,517 @@
+[
+ {
+  "id": "c001",
+  "file": "img/cartas/c001.webp",
+  "category": "Objetos mágicos",
+  "description": "Taller de costura con una tela de constelaciones",
+  "tags": [
+   "costura",
+   "estrellas",
+   "noche",
+   "ático"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio"
+  }
+ },
+ {
+  "id": "c002",
+  "file": "img/cartas/c002.webp",
+  "category": "Escenarios misteriosos",
+  "description": "Espejo gótico con un lago y una barca",
+  "tags": [
+   "espejo",
+   "velas",
+   "calavera",
+   "niebla"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio"
+  }
+ },
+ {
+  "id": "c003",
+  "file": "img/cartas/c003.webp",
+  "category": "Objetos mágicos",
+  "description": "Cofre abierto con un océano y un faro dentro",
+  "tags": [
+   "cofre",
+   "mar",
+   "faro",
+   "llave"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio"
+  }
+ },
+ {
+  "id": "c004",
+  "file": "img/cartas/c004.webp",
+  "category": "Criaturas extraordinarias",
+  "description": "Pequeño dragón y ardilla en una biblioteca",
+  "tags": [
+   "dragón",
+   "libros",
+   "té",
+   "amistad"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio"
+  }
+ },
+ {
+  "id": "c005",
+  "file": "img/cartas/c005.webp",
+  "category": "Situaciones absurdas",
+  "description": "Esqueleto echando las cartas a un gato",
+  "tags": [
+   "tarot",
+   "gato",
+   "fantasma",
+   "predicción"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio"
+  }
+ },
+ {
+  "id": "c006",
+  "file": "img/cartas/c006.webp",
+  "category": "Situaciones absurdas",
+  "description": "Trol de piedra en una barbería de una rana",
+  "tags": [
+   "barbería",
+   "trol",
+   "rana",
+   "bosque"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio"
+  }
+ },
+ {
+  "id": "c007",
+  "file": "img/cartas/c007.webp",
+  "category": "Escenas surrealistas",
+  "description": "Invernadero con escaleras, cascadas y un reloj en una nube",
+  "tags": [
+   "tiempo",
+   "invernadero",
+   "escalera",
+   "lluvia"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio"
+  }
+ },
+ {
+  "id": "c008",
+  "file": "img/cartas/c008.webp",
+  "category": "Escenas surrealistas",
+  "description": "Casa con escalera dentro de una botella en el mar",
+  "tags": [
+   "botella",
+   "mar",
+   "medusas",
+   "luna"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio"
+  }
+ },
+ {
+  "id": "c009",
+  "file": "img/cartas/c009.webp",
+  "category": "Situaciones cotidianas transformadas",
+  "description": "Mago panadero con hadas y gato negro",
+  "tags": [
+   "pan",
+   "horno",
+   "magia",
+   "cocina"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio"
+  }
+ },
+ {
+  "id": "c010",
+  "file": "img/cartas/c010.webp",
+  "category": "Situaciones cotidianas transformadas",
+  "description": "Hogar de animales dentro de un contrabajo",
+  "tags": [
+   "música",
+   "hogar",
+   "tejón",
+   "té"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio"
+  }
+ },
+ {
+  "id": "c011",
+  "file": "img/cartas/c011.webp",
+  "category": "Criaturas extraordinarias",
+  "description": "Tortuga gigante con un pueblo sobre el caparazón",
+  "tags": [
+   "tortuga",
+   "viaje",
+   "pueblo",
+   "nubes"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio"
+  }
+ },
+ {
+  "id": "c012",
+  "file": "img/cartas/c012.webp",
+  "category": "Ciudades imposibles",
+  "description": "Castillo flotante invertido sobre un lago",
+  "tags": [
+   "castillo",
+   "reflejo",
+   "oscuridad",
+   "soledad"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio"
+  }
+ },
+ {
+  "id": "c013",
+  "file": "img/cartas/c013.webp",
+  "category": "Escenas surrealistas",
+  "description": "Escaleras y puertas alrededor de una cascada",
+  "tags": [
+   "puertas",
+   "elección",
+   "escalera",
+   "noche"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio"
+  }
+ },
+ {
+  "id": "c014",
+  "file": "img/cartas/c014.webp",
+  "category": "Situaciones cotidianas transformadas",
+  "description": "Polilla tendiendo ropa de auroras y lunas",
+  "tags": [
+   "tendedero",
+   "aurora",
+   "polilla",
+   "río"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio"
+  }
+ },
+ {
+  "id": "c015",
+  "file": "img/cartas/c015.webp",
+  "category": "Paisajes fantásticos",
+  "description": "Islas flotantes unidas por cascadas",
+  "tags": [
+   "cascada",
+   "islas",
+   "puentes",
+   "luna"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio"
+  }
+ },
+ {
+  "id": "c016",
+  "file": "img/cartas/c016.webp",
+  "category": "Ciudades imposibles",
+  "description": "Ciudad submarina con una medusa gigante",
+  "tags": [
+   "ciudad",
+   "mar",
+   "medusa",
+   "luz"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio"
+  }
+ },
+ {
+  "id": "c017",
+  "file": "img/cartas/c017.webp",
+  "category": "Paisajes fantásticos",
+  "description": "Bosque otoñal con hojas de papel que se vuelven pájaros",
+  "tags": [
+   "otoño",
+   "papel",
+   "pájaros",
+   "farol",
+   "lago"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c018",
+  "file": "img/cartas/c018.webp",
+  "category": "Paisajes fantásticos",
+  "description": "Esqueleto de ballena en el desierto con tiendas y oasis flotante",
+  "tags": [
+   "desierto",
+   "ballena",
+   "caravana",
+   "oasis"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c019",
+  "file": "img/cartas/c019.webp",
+  "category": "Paisajes fantásticos",
+  "description": "Glaciar con barcos y un faro atrapados en el hielo",
+  "tags": [
+   "hielo",
+   "barcos",
+   "faro",
+   "zorro",
+   "nieve"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c020",
+  "file": "img/cartas/c020.webp",
+  "category": "Paisajes fantásticos",
+  "description": "Gigantes de piedra dormidos con pueblos encima",
+  "tags": [
+   "gigantes",
+   "montaña",
+   "cometa",
+   "cascada"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c021",
+  "file": "img/cartas/c021.webp",
+  "category": "Ciudades imposibles",
+  "description": "Ciudad en un árbol colosal con una puerta roja entre raíces",
+  "tags": [
+   "árbol",
+   "ciudad",
+   "puentes",
+   "puerta"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c022",
+  "file": "img/cartas/c022.webp",
+  "category": "Ciudades imposibles",
+  "description": "Ciudad dentro de un reloj de bolsillo, mitad día y mitad noche",
+  "tags": [
+   "reloj",
+   "tiempo",
+   "tranvía",
+   "ciudad"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c023",
+  "file": "img/cartas/c023.webp",
+  "category": "Ciudades imposibles",
+  "description": "Barco-ciudad navegando sobre las nubes al atardecer",
+  "tags": [
+   "barco",
+   "nubes",
+   "catalejo",
+   "viaje"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c024",
+  "file": "img/cartas/c024.webp",
+  "category": "Criaturas extraordinarias",
+  "description": "Ciervo de musgo con un bosque en la cornamenta y dos niños escondidos",
+  "tags": [
+   "ciervo",
+   "bosque",
+   "niños",
+   "miedo"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c025",
+  "file": "img/cartas/c025.webp",
+  "category": "Criaturas extraordinarias",
+  "description": "Ballena de vidriera sobre un pueblo al amanecer",
+  "tags": [
+   "ballena",
+   "vidriera",
+   "color",
+   "pueblo"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c026",
+  "file": "img/cartas/c026.webp",
+  "category": "Criaturas extraordinarias",
+  "description": "Monstruo peludo guardián de objetos perdidos bajo un puente",
+  "tags": [
+   "monstruo",
+   "perdido",
+   "gato",
+   "lluvia"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c027",
+  "file": "img/cartas/c027.webp",
+  "category": "Objetos mágicos",
+  "description": "Paraguas bajo el que nieva en una plaza de verano",
+  "tags": [
+   "paraguas",
+   "nieve",
+   "verano",
+   "plaza"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c028",
+  "file": "img/cartas/c028.webp",
+  "category": "Objetos mágicos",
+  "description": "Llave gigante oxidada en un campo de amapolas",
+  "tags": [
+   "llave",
+   "amapolas",
+   "puerta",
+   "tormenta"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c029",
+  "file": "img/cartas/c029.webp",
+  "category": "Objetos mágicos",
+  "description": "Farol con un sol y planetas en un pasillo oscuro",
+  "tags": [
+   "farol",
+   "sol",
+   "planetas",
+   "pasillo"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c030",
+  "file": "img/cartas/c030.webp",
+  "category": "Escenarios misteriosos",
+  "description": "Tren en una estación en medio del mar con niebla",
+  "tags": [
+   "tren",
+   "mar",
+   "niebla",
+   "viaje",
+   "espera"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c031",
+  "file": "img/cartas/c031.webp",
+  "category": "Escenarios misteriosos",
+  "description": "Puerta sola en una colina con un perro esperando",
+  "tags": [
+   "puerta",
+   "perro",
+   "otoño",
+   "espera"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c032",
+  "file": "img/cartas/c032.webp",
+  "category": "Escenarios misteriosos",
+  "description": "Bosque de jaulas abiertas con una sola encendida",
+  "tags": [
+   "jaulas",
+   "nieve",
+   "huellas",
+   "luz"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ }
+]
