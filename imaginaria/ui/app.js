@@ -26,6 +26,7 @@ const imgCarta = (id, cls = "") => `<div class="carta ${cls}" data-id="${id}"><i
 const avatar = (j, cls = "") => `<div class="avatar ${cls}" style="--c:${AVATARES[j.avatar].c}">${AVATARES[j.avatar].e}</div>`;
 
 function pantalla(html, fondoId) {
+  document.body.classList.toggle("en-juego", !!P?.activa);
   $app.replaceChildren(h(`<section class="pantalla">${html}</section>`));
   if (fondoId) { $fondo.style.backgroundImage = `url(${carta(fondoId).file})`; $fondo.classList.add("on"); }
   else $fondo.classList.remove("on");
@@ -56,6 +57,7 @@ function nuevaPartida(jugadores) {
     mazo: barajar(CARTAS.map((c) => c.id)),
     ronda: 0, totalRondas: 2 * n,
     primero: Math.floor(Math.random() * n),
+    activa: true,
   };
   P.jugadores.forEach(robarHasta6);
 }
@@ -327,6 +329,7 @@ function marcador(pts) {
 }
 
 function fin() {
+  P.activa = false;
   const max = Math.max(...P.jugadores.map((j) => j.puntos));
   const ganadores = P.jugadores.filter((j) => j.puntos === max);
   const orden = [...P.jugadores].sort((a, b) => b.puntos - a.puntos);
@@ -373,6 +376,20 @@ function ajustes() {
     document.body.classList.toggle("reducir", e.target.checked);
   };
 }
+
+function salir() {
+  $visor.replaceChildren(h(`<div class="dialogo"><h2 class="titulo">¿Salir de la partida?</h2>
+    <p class="nota">Se perderá la partida en curso.</p>
+    <div class="acciones"><button class="btn sec" data-a="cerrar">Seguir jugando</button>
+    <button class="btn" data-a="ok">Salir</button></div></div>`));
+  $visor.classList.add("on");
+  $visor.onclick = (e) => {
+    const a = e.target.closest("[data-a]")?.dataset.a;
+    if (a === "cerrar" || e.target === $visor) $visor.classList.remove("on");
+    if (a === "ok") { $visor.classList.remove("on"); P.activa = false; inicio(); }
+  };
+}
+document.getElementById("salir").onclick = salir;
 
 // ---------- arranque ----------
 document.body.classList.toggle("reducir", localStorage.getItem("imaginaria.reducir") === "1");

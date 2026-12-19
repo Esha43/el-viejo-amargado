@@ -241,3 +241,14 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: normal; margin: 0; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 body.reducir * { animation: none !important; transition: none !important; }
+
+/* Botón de salir de la partida */
+#salir {
+  display: none; position: fixed; z-index: 5; right: max(10px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top));
+  width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(255, 255, 255, .1); color: var(--tinta-suave); font-size: 1.1rem;
+}
+body.en-juego #salir { display: block; }
+.dialogo { background: var(--noche-2); border-radius: 20px; padding: 24px; max-width: 360px; text-align: center; box-shadow: var(--sombra); }
+.dialogo .acciones { justify-content: center; margin-top: 18px; }
+body.en-juego .ronda, body.en-juego .titulo { padding-right: 48px; padding-left: 48px; }
