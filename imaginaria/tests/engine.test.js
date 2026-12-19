@@ -227,8 +227,10 @@ test("privacidad: un jugador no ve manos ajenas, ni autores ni votos antes de la
   const tv = JSON.stringify(publicView(s));
   for (const p of s.players) for (const c of p.hand.filter((x) => !s.current.table.includes(x))) assert.ok(!tv.includes(`"${c}"`));
 
+  assert.deepEqual(publicView(s).waitingFor, pendingPlayers(s));
   s = voteAll(s, (_, __, o) => o[0]);
   assert.ok(publicView(s).reveal.votes.length === 3);
+  assert.deepEqual(publicView(s).waitingFor, []);
 });
 function toVotingRest(s) {
   for (const id of pendingPlayers(s)) s = applyAction(s, { type: "SUBMIT_CARDS", playerId: id, cardIds: [hand(s, id)[0]] });

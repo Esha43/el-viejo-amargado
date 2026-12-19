@@ -1,6 +1,7 @@
 // Vistas filtradas del estado. Lo que se muestra en una pantalla sale siempre de
 // aquí, nunca del estado completo, para no filtrar información privada.
 import { Phase } from "./states.js";
+import { pendingPlayers } from "./game.js";
 
 const publicPlayers = (s) => s.players.map(({ id, name, avatar, score }) => ({ id, name, avatar, score }));
 
@@ -16,6 +17,7 @@ export function publicView(s) {
     winners: s.winners,
     narratorId: c?.narratorId ?? null,
     clue: s.phase === Phase.CLUE ? null : c?.clue ?? null,
+    waitingFor: pendingPlayers(s),
     submittedCount: c ? c.submissions.length : 0,
     votedCount: c ? c.votes.length : 0,
     table: s.phase === Phase.VOTING || revealed ? c.table : null,

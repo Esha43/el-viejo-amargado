@@ -7,62 +7,17 @@ import { cardsPerPlayer, MAX_PLAYERS } from "../engine/players.js";
 import { HAND_SIZE } from "../engine/deck.js";
 import { Phase } from "../engine/states.js";
 import * as storage from "../storage/local.js";
+import { ui, AVATARES, NOMBRES, h, esc, imgCarta, avatar, pantalla, aviso, dialogo, visor, cabecera, MENSAJES, cartasElegidas, selectorColecciones } from "./comun.js";
+import * as online from "./online.js";
 
-const AVATARES = [
-  { e: "🦊", c: "#7a3b2e" }, { e: "🦉", c: "#4a3a6e" }, { e: "🐢", c: "#2e5a4a" },
-  { e: "🐉", c: "#2e4f6e" }, { e: "🐱", c: "#5a4a2e" }, { e: "🦋", c: "#3a5a7a" },
-  { e: "🐻", c: "#6e4a2e" }, { e: "🐙", c: "#6e2e4f" }, { e: "🦄", c: "#5a3a7a" },
-];
-const NOMBRES = ["Ana", "Bea", "Carlos", "Dani", "Elena", "Fran"];
-
-const $app = document.getElementById("app");
 const $visor = document.getElementById("visor");
-const $fondo = document.getElementById("fondo-img");
 let CARTAS = [];
 let G = null; // estado de la partida (del motor)
 
-// ---------- utilidades ----------
-const h = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content; };
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const carta = (id) => CARTAS.find((c) => c.id === id);
-const imgCarta = (id, cls = "") => `<div class="carta ${cls}" data-id="${id}"><img src="${carta(id).file}" alt="" draggable="false"></div>`;
 const jugador = (id) => G.players.find((p) => p.id === id);
-const avatar = (j, cls = "") => `<div class="avatar ${cls}" style="--c:${AVATARES[j.avatar].c}">${AVATARES[j.avatar].e}</div>`;
-const maxJugadores = () => Math.min(MAX_PLAYERS, Math.floor(CARTAS.length / HAND_SIZE));
+const maxJugadores = () => Math.min(MAX_PLAYERS, Math.floor(cartasElegidas().length / HAND_SIZE));
 const semilla = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
-function pantalla(html, fondoId) {
-  document.body.classList.toggle("en-juego", !!G && G.phase !== Phase.COMPLETED);
-  $visor.classList.remove("on");
-  $app.replaceChildren(h(`<section class="pantalla">${html}</section>`));
-  if (fondoId) { $fondo.style.backgroundImage = `url(${carta(fondoId).file})`; $fondo.classList.add("on"); }
-  else $fondo.classList.remove("on");
-  return $app.firstElementChild;
-}
-function aviso(txt) {
-  const a = document.getElementById("aviso");
-  a.textContent = txt; a.classList.add("on");
-  clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove("on"), 1800);
-}
-function dialogo(html, acciones) {
-  $visor.replaceChildren(h(html));
-  $visor.classList.add("on");
-  $visor.onclick = (e) => {
-    const a = e.target.closest("[data-a]")?.dataset.a;
-    if (a === "cerrar" || e.target === $visor) $visor.classList.remove("on");
-    else if (a && acciones[a]) { $visor.classList.remove("on"); acciones[a](); }
-  };
-}
-const visor = (id, accion, alElegir) => dialogo(
-  `${imgCarta(id)}<div class="acciones"><button class="btn sec" data-a="cerrar">Cerrar</button>
-   ${accion ? `<button class="btn" data-a="ok">${accion}</button>` : ""}</div>`, { ok: alElegir });
-
-const MENSAJES = {
-  own_card: "No puedes votar tu propia carta",
-  empty_clue: "Escribe una pista",
-  clue_too_long: "La pista es demasiado larga",
-  wrong_card_count: "Elige el número de cartas indicado",
-};
 /** Aplica una acción del motor, guarda y pasa a la siguiente pantalla. */
 function jugar(accion) {
   try {
@@ -75,7 +30,7 @@ function jugar(accion) {
   continuar();
 }
 function nueva(players) {
-  G = createGame({ players, cardIds: CARTAS.map((c) => c.id), seed: semilla() });
+  G = createGame({ players, cardIds: cartasElegidas().map((c) => c.id), seed: semilla() });
   storage.save(G);
   sorteo();
 }
@@ -101,6 +56,8 @@ function continuar() {
 }
 
 function inicio() {
+  ui.enJuego = () => !!G && G.phase !== Phase.COMPLETED;
+  ui.salir = salirLocal;
   let guardada = storage.load();
   if (guardada?.phase === Phase.COMPLETED) { storage.clear(); guardada = null; }
   G = null;
@@ -110,7 +67,9 @@ function inicio() {
     <p class="lema">Un mundo. Mil interpretaciones.</p>
     <div class="botonera">
       ${guardada ? `<button class="btn ancho" data-a="seguir">Continuar partida</button>` : ""}
-      <button class="btn ${guardada ? "sec " : ""}ancho" data-a="nueva">Nueva partida</button>
+      ${online.botonVolver()}
+      <button class="btn ${guardada ? "sec " : ""}ancho" data-a="nueva">Partida en un móvil</button>
+      <button class="btn sec ancho" data-a="varios">Cada uno con su móvil</button>
       <button class="btn sec ancho" data-a="reglas">Cómo se juega</button>
       <button class="btn sec ancho" data-a="coleccion">Colección de cartas</button>
       <button class="btn sec ancho" data-a="ajustes">Ajustes</button>
@@ -124,30 +83,32 @@ function inicio() {
           <button class="btn" data-a="ok">Empezar</button></div></div>`, { ok: () => { storage.clear(); elegirJugadores(); } })
       : elegirJugadores(),
     reglas, coleccion, ajustes,
+    varios: () => online.menu({ inicio }),
+    volver: () => online.volver({ inicio }),
   };
   s.onclick = (e) => acciones[e.target.dataset.a]?.();
 }
 
-function cabecera(titulo) {
-  return `<div class="cabecera"><button class="volver" data-a="atras" aria-label="Volver">←</button>
-    <h2 class="titulo">${titulo}</h2></div>`;
-}
-
 function elegirJugadores() {
-  const max = maxJugadores();
-  let lista = NOMBRES.slice(0, Math.min(4, max)).map((nombre, i) => ({ nombre, avatar: i }));
+  let lista = NOMBRES.slice(0, Math.max(3, Math.min(4, maxJugadores()))).map((nombre, i) => ({ nombre, avatar: i }));
   let editando = null;
   const pintar = () => {
+    const max = maxJugadores();
+    if (lista.length > max && max >= 3) lista = lista.slice(0, max);
+    const cols = selectorColecciones(pintar);
     const s = pantalla(`${cabecera("¿Quién juega?")}
+      ${cols.html}
       <div class="contador">${[3, 4, 5, 6].map((n) => `<button data-n="${n}" class="${n === lista.length ? "on" : ""}" ${n > max ? "disabled" : ""}>${n}</button>`).join("")}</div>
-      ${max < MAX_PLAYERS ? `<p class="nota">Con ${CARTAS.length} cartas se juega hasta ${max}. Con 48 podréis ser 6.</p>` : ""}
+      ${max < 3 ? `<p class="nota">Con ${cartasElegidas().length} cartas no hay bastantes: añade otra colección.</p>`
+        : max < MAX_PLAYERS ? `<p class="nota">Con ${cartasElegidas().length} cartas se juega hasta ${max}. Para 6 hacen falta 36.</p>` : ""}
       <div class="scroll">${lista.map((j, i) => `
         <div class="jugador">${avatar(j)}
           <input value="${esc(j.nombre)}" maxlength="14" data-i="${i}" aria-label="Nombre del jugador ${i + 1}">
         </div>${editando === i ? `<div class="selector-avatar">${AVATARES.map((a, k) =>
           `<div class="avatar" style="--c:${a.c}" data-av="${k}">${a.e}</div>`).join("")}</div>` : ""}`).join("")}
         <p class="nota">Toca un avatar para cambiarlo.</p></div>
-      <div class="pie"><button class="btn ancho" data-a="ok">Repartir cartas</button></div>`);
+      <div class="pie"><button class="btn ancho" data-a="ok" ${max < lista.length ? "disabled" : ""}>Repartir cartas</button></div>`);
+    cols.enlazar(s);
     s.querySelectorAll(".jugador .avatar").forEach((el, i) => (el.onclick = () => { editando = editando === i ? null : i; pintar(); }));
     s.querySelectorAll("[data-av]").forEach((el) => (el.onclick = () => { lista[editando].avatar = +el.dataset.av; editando = null; pintar(); }));
     s.querySelectorAll("input").forEach((el) => (el.oninput = () => (lista[+el.dataset.i].nombre = el.value)));
@@ -338,9 +299,10 @@ function fin() {
 
 function coleccion() {
   const s = pantalla(`${cabecera("Colección de cartas")}
-    <p class="nota">${CARTAS.length} de 48 ilustraciones</p>
-    <div class="scroll coleccion"><div class="rejilla tres">${CARTAS.map((c) =>
-      `<div>${imgCarta(c.id)}<div class="etiqueta">${esc(c.category)}</div></div>`).join("")}</div></div>`);
+    <p class="nota">${CARTAS.length} ilustraciones</p>
+    <div class="scroll coleccion">${ui.colecciones.map((col) => `<h3 class="grupo">${esc(col.name)}</h3>
+      <div class="rejilla tres">${CARTAS.filter((c) => c.collection === col.id).map((c) =>
+        `<div>${imgCarta(c.id)}<div class="etiqueta">${esc(c.category)}</div></div>`).join("")}</div>`).join("")}</div>`);
   s.querySelector("[data-a=atras]").onclick = inicio;
   s.querySelectorAll(".carta").forEach((el) => (el.onclick = () => visor(el.dataset.id)));
 }
@@ -371,13 +333,15 @@ function ajustes() {
   };
 }
 
-document.getElementById("salir").onclick = () => dialogo(
+const salirLocal = () => dialogo(
   `<div class="dialogo"><h2 class="titulo">¿Salir de la partida?</h2>
     <p class="nota">Queda guardada: podrás continuarla desde el inicio.</p>
     <div class="acciones"><button class="btn sec" data-a="cerrar">Seguir jugando</button>
     <button class="btn" data-a="ok">Salir</button></div></div>`, { ok: inicio });
+document.getElementById("salir").onclick = () => ui.salir();
 
 // ---------- arranque ----------
 try { document.body.classList.toggle("reducir", localStorage.getItem("imaginaria.reducir") === "1"); } catch { /* sin almacenamiento */ }
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
-fetch("data/cartas.json").then((r) => r.json()).then((c) => { CARTAS = c; inicio(); });
+Promise.all(["data/cartas.json", "data/colecciones.json"].map((u) => fetch(u).then((r) => r.json())))
+  .then(([c, col]) => { CARTAS = ui.cartas = c; ui.colecciones = col; online.arrancar({ inicio }) || inicio(); });
