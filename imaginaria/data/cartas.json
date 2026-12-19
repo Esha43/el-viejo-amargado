@@ -513,5 +513,167 @@
    "autor": "Emilio",
    "origen": "generada por Emilio con IA"
   }
+ },
+ {
+  "id": "c033",
+  "file": "img/cartas/c033.webp",
+  "category": "Escenarios misteriosos",
+  "description": "Faro cuyo rayo forma un camino hacia una isla oscura en la tormenta",
+  "tags": [
+   "faro",
+   "tormenta",
+   "isla",
+   "bote",
+   "linterna"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c041",
+  "file": "img/cartas/c041.webp",
+  "category": "Aventuras",
+  "description": "Submarino de madera con forma de pez en una biblioteca sumergida",
+  "tags": [
+   "submarino",
+   "libros",
+   "mar",
+   "exploración"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c042",
+  "file": "img/cartas/c042.webp",
+  "category": "Emociones",
+  "description": "Figura en un muelle al atardecer y su sombra que se aleja saludando",
+  "tags": [
+   "soledad",
+   "despedida",
+   "muelle",
+   "atardecer"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c043",
+  "file": "img/cartas/c043.webp",
+  "category": "Emociones",
+  "description": "Farolillos que se convierten en medusas sobre un pueblo en fiesta",
+  "tags": [
+   "fiesta",
+   "alegría",
+   "farolillos",
+   "medusas"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c044",
+  "file": "img/cartas/c044.webp",
+  "category": "Emociones",
+  "description": "Niña con espada de madera frente a la sombra de un monstruo que es un gatito",
+  "tags": [
+   "miedo",
+   "valentía",
+   "sombra",
+   "gato"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c045",
+  "file": "img/cartas/c045.webp",
+  "category": "Emociones",
+  "description": "Ático con los recuerdos translúcidos de niños jugando",
+  "tags": [
+   "recuerdos",
+   "ático",
+   "juguetes",
+   "nostalgia"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c046",
+  "file": "img/cartas/c046.webp",
+  "category": "Emociones",
+  "description": "Hombre con su propia nube de lluvia y una niña que le ofrece una flor",
+  "tags": [
+   "tristeza",
+   "nube",
+   "flor",
+   "consuelo"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c047",
+  "file": "img/cartas/c047.webp",
+  "category": "Escenas surrealistas",
+  "description": "Escalera de caracol que sale de una taza hasta la luna",
+  "tags": [
+   "taza",
+   "escalera",
+   "luna",
+   "viaje"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c048",
+  "file": "img/cartas/c048.webp",
+  "category": "Situaciones cotidianas transformadas",
+  "description": "Abuela en una cocina con océanos en las ollas y bosques en la tabla",
+  "tags": [
+   "cocina",
+   "abuela",
+   "barcos",
+   "arcoíris"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
+ },
+ {
+  "id": "c049",
+  "file": "img/cartas/c049.webp",
+  "category": "Aventuras",
+  "description": "Dos chicos con linterna ante un árbol monstruoso en un bosque de noche",
+  "tags": [
+   "bosque",
+   "miedo",
+   "bicicleta",
+   "linterna",
+   "árbol"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  }
  }
 ]
