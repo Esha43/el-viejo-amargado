@@ -1,10 +1,10 @@
 // Service worker: guarda la app y todas las cartas para jugar sin conexión.
-const CACHE = "imaginaria-v4";
+const CACHE = "imaginaria-v6";
 const APP = [
   "./", "index.html", "manifest.json", "css/tema.css", "ui/app.js",
   "engine/game.js", "engine/view.js", "engine/players.js", "engine/deck.js",
-  "engine/states.js", "engine/scoring.js", "engine/rng.js", "storage/local.js",
-  "data/cartas.json", "img/icon-192.png", "img/icon-512.png",
+  "engine/states.js", "engine/scoring.js", "engine/rng.js", "storage/local.js", "ui/comun.js", "ui/online.js", "net/sala.js", "net/peerjs.min.js",
+  "data/cartas.json", "data/colecciones.json", "img/icon-192.png", "img/icon-512.png",
 ];
 
 self.addEventListener("install", (e) => {

@@ -252,3 +252,30 @@ body.en-juego #salir { display: block; }
 .dialogo { background: var(--noche-2); border-radius: 20px; padding: 24px; max-width: 360px; text-align: center; box-shadow: var(--sombra); }
 .dialogo .acciones { justify-content: center; margin-top: 18px; }
 body.en-juego .ronda, body.en-juego .titulo { padding-right: 48px; padding-left: 48px; }
+
+/* Salas con varios móviles */
+.codigo {
+  font-family: var(--titulo); font-size: clamp(3rem, 16vw, 5.5rem); letter-spacing: .25em; text-align: center;
+  color: var(--oro); margin: 4px 0 10px; padding-left: .25em;
+}
+.punto { width: 10px; height: 10px; border-radius: 50%; background: #666; flex: 0 0 auto; }
+.punto.on { background: var(--turquesa); box-shadow: 0 0 8px var(--turquesa); }
+.selector-avatar .avatar.luz { box-shadow: 0 0 0 3px var(--turquesa), 0 0 16px var(--turquesa); }
+.contador button:disabled { opacity: .3; }
+
+/* Pantalla de la tele */
+html.modo-mesa #app { max-width: 1500px; }
+html.modo-mesa .rejilla.mesa-cartas { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); max-width: 1300px; }
+html.modo-mesa .pista .bocadillo { font-size: 2rem; }
+html.modo-mesa .titulo { font-size: 2.2rem; }
+.mesa-revelacion { display: grid; gap: 24px; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); flex: 1; min-height: 0; align-items: start; }
+.mesa-revelacion .rejilla { max-width: none; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+@media (max-width: 800px) { .mesa-revelacion { grid-template-columns: 1fr; } }
+.votos { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.revelacion .rejilla { padding-top: 12px; }
+html.modo-mesa { font-size: 140%; }
+.colecciones { display: flex; flex-direction: column; gap: 8px; max-width: 520px; margin: 0 auto 14px; width: 100%; }
+.colecciones label { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: rgba(255, 255, 255, .06); border-radius: 14px; }
+.colecciones input { width: 22px; height: 22px; accent-color: var(--oro); }
+.colecciones .n { margin-left: auto; color: var(--tinta-suave); font-size: .9rem; }
+.grupo { font-family: var(--titulo); color: var(--oro); font-size: 1.2rem; margin: 18px 0 10px; text-align: center; }
