@@ -1,5 +1,5 @@
 // Service worker: guarda la app y todas las cartas para jugar sin conexión.
-const CACHE = "imaginaria-v7";
+const CACHE = "imaginaria-v8";
 const APP = [
   "./", "index.html", "manifest.json", "css/tema.css", "ui/app.js",
   "engine/game.js", "engine/view.js", "engine/players.js", "engine/deck.js",

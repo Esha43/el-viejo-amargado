@@ -1077,5 +1077,185 @@
    "origen": "generada por Emilio con IA"
   },
   "collection": "navidad"
+ },
+ {
+  "id": "c070",
+  "file": "img/cartas/c070.webp",
+  "category": "Cuentos",
+  "description": "Castillo de torres rojas sobre un acantilado con cascada bajo la luna llena",
+  "tags": [
+   "castillo",
+   "luna",
+   "cascada",
+   "puente",
+   "noche"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "cuentos"
+ },
+ {
+  "id": "c071",
+  "file": "img/cartas/c071.webp",
+  "category": "Cuentos",
+  "description": "Niña de capa roja con una cesta camino de una casita, con un lobo entre los árboles",
+  "tags": [
+   "niña",
+   "capa",
+   "lobo",
+   "bosque",
+   "cesta"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "cuentos"
+ },
+ {
+  "id": "c072",
+  "file": "img/cartas/c072.webp",
+  "category": "Cuentos",
+  "description": "Niño trepando por una planta gigante hacia un castillo entre las nubes",
+  "tags": [
+   "niño",
+   "planta",
+   "nubes",
+   "castillo",
+   "altura"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "cuentos"
+ },
+ {
+  "id": "c073",
+  "file": "img/cartas/c073.webp",
+  "category": "Cuentos",
+  "description": "Carroza de calabaza con caballos blancos camino de un castillo de noche",
+  "tags": [
+   "calabaza",
+   "carroza",
+   "caballos",
+   "castillo",
+   "luna"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "cuentos"
+ },
+ {
+  "id": "c074",
+  "file": "img/cartas/c074.webp",
+  "category": "Cuentos",
+  "description": "Princesa dormida en la ventana de una torre con una trenza dorada muy larga",
+  "tags": [
+   "torre",
+   "trenza",
+   "princesa",
+   "sueño",
+   "rosas"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "cuentos"
+ },
+ {
+  "id": "c075",
+  "file": "img/cartas/c075.webp",
+  "category": "Cuentos",
+  "description": "Dos niños ante una casa de dulces en un bosque nevado",
+  "tags": [
+   "niños",
+   "casa",
+   "dulces",
+   "bosque",
+   "nieve"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "cuentos"
+ },
+ {
+  "id": "c076",
+  "file": "img/cartas/c076.webp",
+  "category": "Cuentos",
+  "description": "Sombrero de bruja, gato negro, pociones y bola de cristal en una mesa",
+  "tags": [
+   "bruja",
+   "gato",
+   "pociones",
+   "magia",
+   "bola"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "cuentos"
+ },
+ {
+  "id": "c077",
+  "file": "img/cartas/c077.webp",
+  "category": "Cuentos",
+  "description": "Gigante barbudo sentado sosteniendo a una niña en la palma de la mano",
+  "tags": [
+   "gigante",
+   "niña",
+   "montañas",
+   "mano",
+   "pequeño"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "cuentos"
+ },
+ {
+  "id": "c078",
+  "file": "img/cartas/c078.webp",
+  "category": "Cuentos",
+  "description": "Oca dorada en un nido de huevos de oro junto a un estanque al atardecer",
+  "tags": [
+   "oca",
+   "huevos",
+   "oro",
+   "estanque",
+   "atardecer"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "cuentos"
+ },
+ {
+  "id": "c079",
+  "file": "img/cartas/c079.webp",
+  "category": "Cuentos",
+  "description": "Caballero con capa roja a caballo mirando un castillo oscuro en la montaña",
+  "tags": [
+   "caballero",
+   "caballo",
+   "castillo",
+   "capa",
+   "montaña"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "cuentos"
  }
 ]
