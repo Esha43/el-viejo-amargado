@@ -717,5 +717,365 @@
    "origen": "generada por Emilio con IA"
   },
   "collection": "fantasia"
+ },
+ {
+  "id": "c050",
+  "file": "img/cartas/c050.webp",
+  "category": "Viajes",
+  "description": "Puerto con un gran teatro de velas blancas y un puente de hierro, barcos y paseantes",
+  "tags": [
+   "puerto",
+   "barcos",
+   "puente",
+   "teatro",
+   "mar"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "viajes"
+ },
+ {
+  "id": "c051",
+  "file": "img/cartas/c051.webp",
+  "category": "Viajes",
+  "description": "Torre de hierro junto a un río con barco turístico y árboles en flor",
+  "tags": [
+   "torre",
+   "río",
+   "barco",
+   "primavera",
+   "ciudad"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "viajes"
+ },
+ {
+  "id": "c052",
+  "file": "img/cartas/c052.webp",
+  "category": "Viajes",
+  "description": "Palacio rosa de mil ventanas con un elefante adornado y un mercado lleno de cometas",
+  "tags": [
+   "palacio",
+   "elefante",
+   "mercado",
+   "cometas",
+   "color"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "viajes"
+ },
+ {
+  "id": "c053",
+  "file": "img/cartas/c053.webp",
+  "category": "Viajes",
+  "description": "Ruinas de piedra en lo alto de las montañas con llamas y un cóndor",
+  "tags": [
+   "montaña",
+   "ruinas",
+   "llamas",
+   "cóndor",
+   "altura"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "viajes"
+ },
+ {
+  "id": "c054",
+  "file": "img/cartas/c054.webp",
+  "category": "Viajes",
+  "description": "Pueblo blanco de cúpulas azules sobre un acantilado junto al mar",
+  "tags": [
+   "isla",
+   "cúpulas",
+   "mar",
+   "acantilado",
+   "burro"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "viajes"
+ },
+ {
+  "id": "c055",
+  "file": "img/cartas/c055.webp",
+  "category": "Viajes",
+  "description": "Canal con casas estrechas, bicicletas, barcas y globos en el cielo",
+  "tags": [
+   "canal",
+   "bicicletas",
+   "barcas",
+   "globos",
+   "casas"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "viajes"
+ },
+ {
+  "id": "c056",
+  "file": "img/cartas/c056.webp",
+  "category": "Viajes",
+  "description": "Bahía tropical con un monte en forma de pan, tucanes y gente bailando",
+  "tags": [
+   "bahía",
+   "tucanes",
+   "baile",
+   "monte",
+   "playa"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "viajes"
+ },
+ {
+  "id": "c057",
+  "file": "img/cartas/c057.webp",
+  "category": "Viajes",
+  "description": "Calle azul de escaleras con alfombras voladoras y macetas de flores",
+  "tags": [
+   "calle",
+   "azul",
+   "alfombras",
+   "escaleras",
+   "flores"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "viajes"
+ },
+ {
+  "id": "c058",
+  "file": "img/cartas/c058.webp",
+  "category": "Viajes",
+  "description": "Pagoda entre cerezos en flor con un puente rojo y paseantes en kimono",
+  "tags": [
+   "pagoda",
+   "cerezos",
+   "puente",
+   "río",
+   "primavera"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "viajes"
+ },
+ {
+  "id": "c059",
+  "file": "img/cartas/c059.webp",
+  "category": "Viajes",
+  "description": "Canal con góndolas y casas de colores donde vuelan barcas por el cielo",
+  "tags": [
+   "canal",
+   "góndola",
+   "puente",
+   "cielo",
+   "ciudad"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "viajes"
+ },
+ {
+  "id": "c060",
+  "file": "img/cartas/c060.webp",
+  "category": "Navidad",
+  "description": "Reno con luces guiando a niños con faroles por un pueblo nevado, con zorros",
+  "tags": [
+   "reno",
+   "luces",
+   "nieve",
+   "niños",
+   "zorros"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "navidad"
+ },
+ {
+  "id": "c061",
+  "file": "img/cartas/c061.webp",
+  "category": "Navidad",
+  "description": "Búho blanco con bufanda volando de noche con duendes en la espalda",
+  "tags": [
+   "búho",
+   "duendes",
+   "noche",
+   "vuelo",
+   "pueblo"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "navidad"
+ },
+ {
+  "id": "c062",
+  "file": "img/cartas/c062.webp",
+  "category": "Navidad",
+  "description": "Familia abriendo regalos junto al árbol y la chimenea",
+  "tags": [
+   "familia",
+   "regalos",
+   "árbol",
+   "chimenea",
+   "abuelos"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "navidad"
+ },
+ {
+  "id": "c063",
+  "file": "img/cartas/c063.webp",
+  "category": "Navidad",
+  "description": "Trineo tirado por renos volando sobre un pueblo nevado",
+  "tags": [
+   "trineo",
+   "renos",
+   "vuelo",
+   "noche",
+   "pueblo"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "navidad"
+ },
+ {
+  "id": "c064",
+  "file": "img/cartas/c064.webp",
+  "category": "Navidad",
+  "description": "Niña patinando sobre el hielo con un oso junto a un pueblo nevado",
+  "tags": [
+   "patinaje",
+   "oso",
+   "hielo",
+   "niños",
+   "nieve"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "navidad"
+ },
+ {
+  "id": "c065",
+  "file": "img/cartas/c065.webp",
+  "category": "Navidad",
+  "description": "Tren navideño cruzando un viaducto bajo una aurora",
+  "tags": [
+   "tren",
+   "aurora",
+   "viaducto",
+   "noche",
+   "nieve"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "navidad"
+ },
+ {
+  "id": "c066",
+  "file": "img/cartas/c066.webp",
+  "category": "Navidad",
+  "description": "Mercado navideño con un gran árbol, puestos y un trineo de caballo",
+  "tags": [
+   "mercado",
+   "árbol",
+   "caballo",
+   "trineo",
+   "pueblo"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "navidad"
+ },
+ {
+  "id": "c067",
+  "file": "img/cartas/c067.webp",
+  "category": "Navidad",
+  "description": "Criatura blanca y peluda con astas y faroles jugando con niños y un perro",
+  "tags": [
+   "criatura",
+   "niños",
+   "perro",
+   "bosque",
+   "faroles"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "navidad"
+ },
+ {
+  "id": "c068",
+  "file": "img/cartas/c068.webp",
+  "category": "Navidad",
+  "description": "Torre de reloj de jengibre con un tren de juguete y gente mirando",
+  "tags": [
+   "reloj",
+   "jengibre",
+   "tren",
+   "torre",
+   "pueblo"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "navidad"
+ },
+ {
+  "id": "c069",
+  "file": "img/cartas/c069.webp",
+  "category": "Navidad",
+  "description": "Taller dentro de un árbol con duendes, ratones y regalos junto al fuego",
+  "tags": [
+   "taller",
+   "duendes",
+   "ratones",
+   "regalos",
+   "fuego"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "navidad"
  }
 ]
