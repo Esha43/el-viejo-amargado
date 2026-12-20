@@ -14,5 +14,13 @@
  {
   "id": "navidad",
   "name": "Navidad"
+ },
+ {
+  "id": "animales",
+  "name": "Animales salvajes"
+ },
+ {
+  "id": "fiesta",
+  "name": "Días de fiesta"
  }
 ]
