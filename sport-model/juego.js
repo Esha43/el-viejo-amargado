@@ -156,7 +156,46 @@
   function vibrar(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* no disponible */ } }
 
   let avisoT = null;
+  // Voz del instructor (síntesis de voz del móvil, en español). Respeta el botón SON.
+  const voz = { sint: window.speechSynthesis || null, es: null };
+  function elegirVoz() {
+    if (!voz.sint) return;
+    const vs = voz.sint.getVoices();
+    voz.es = vs.find(v => /^es[-_]ES/i.test(v.lang)) || vs.find(v => /^es/i.test(v.lang)) || null;
+  }
+  if (voz.sint) { elegirVoz(); voz.sint.onvoiceschanged = elegirVoz; }
+  function hablar(texto, alAcabar) {
+    if (!voz.sint || !SM.Audio.activo) return false;
+    try {
+      voz.sint.cancel();
+      const u = new SpeechSynthesisUtterance(texto);
+      u.lang = 'es-ES'; if (voz.es) u.voice = voz.es;
+      u.rate = 1; u.pitch = 1;
+      u.onend = alAcabar;
+      voz.sint.speak(u);
+      return true;
+    } catch (e) { return false; }
+  }
+  function callar() { try { voz.sint && voz.sint.cancel(); } catch (e) { /* */ } }
+
+  // Mensajes del instructor (radio y descubrimientos): duran según lo largo del texto,
+  // se leen en voz alta y se cierran tocándolos.
+  let instrT = null;
+  function cerrarInstructor() { clearTimeout(instrT); $('instructor').className = ''; callar(); }
+  $('instructor').addEventListener('pointerdown', e => { e.stopPropagation(); cerrarInstructor(); });
+  function instructor(texto, ms, clase) {
+    const a = $('instructor');
+    a.querySelector('.txt').textContent = texto;
+    a.className = 'visible ' + clase;
+    clearTimeout(instrT);
+    const palabras = texto.split(/\s+/).length;
+    const lectura = Math.max(ms, 3500 + palabras * 450);
+    instrT = setTimeout(() => { a.className = ''; }, lectura);
+    // si se oye, no se quita hasta 2,5 s después de que acabe la voz
+    hablar(texto, () => { clearTimeout(instrT); instrT = setTimeout(() => { a.className = ''; }, Math.max(2500, lectura - palabras * 400)); });
+  }
   function aviso(texto, ms = 2600, clase = '') {
+    if (clase === 'radio' || clase === 'descubre') return instructor(texto, ms, clase);
     const a = $('aviso');
     a.textContent = texto;
     a.className = 'visible ' + clase;
@@ -576,7 +615,7 @@
   $('btn-res-menu').onclick = irAlMenu;
   $('btn-pausa').onclick = irAlMenu;
   $('btn-camara').onclick = () => { est.camara = est.camara === 'tercera' ? 'primera' : 'tercera'; };
-  $('btn-sonido').onclick = () => { SM.Audio.activo = !SM.Audio.activo; $('btn-sonido').classList.toggle('off', !SM.Audio.activo); };
+  $('btn-sonido').onclick = () => { SM.Audio.activo = !SM.Audio.activo; $('btn-sonido').classList.toggle('off', !SM.Audio.activo); if (!SM.Audio.activo) callar(); };
   addEventListener('keydown', e => {
     if (e.code === 'KeyX' && (est.pilotaje === 'piloto' || enLab()) && est.modo !== 'menu') cambiarEstab();
     if (e.code === 'KeyV') est.camara = est.camara === 'tercera' ? 'primera' : 'tercera';
