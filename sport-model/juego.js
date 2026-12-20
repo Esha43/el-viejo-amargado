@@ -208,7 +208,7 @@
     $('crono').hidden = modo !== 'circuito';
     if (lab) aviso('Gravity Lab: aquí no hay tiempo ni puntuación. Prueba los emisores y completa los experimentos.', 5500, 'radio');
     else if (modo === 'circuito') aviso('Despega para empezar. Sigue los anillos dorados.', 3500, 'radio');
-    else if (est.pilotaje === 'piloto') tutorial('piloto', tactil ? 'Modo Piloto: arrastra A, B o C hacia arriba o abajo para cambiar ese emisor. Mantén pulsado para dañarlo. EST cambia el estabilizador.' : 'Modo Piloto: T/G, Y/H y U/J suben o bajan A, B y C. X cambia el estabilizador.', 7000);
+    else if (est.pilotaje === 'piloto') tutorial('piloto2', tactil ? 'Modo Piloto: arrastra el dedo dentro del triángulo hacia A, B o C para dar más fuerza a ese emisor. AV daña un emisor y EST cambia el estabilizador.' : 'Modo Piloto: T/G, Y/H y U/J suben o bajan A, B y C. X cambia el estabilizador.', 7000);
     else tutorial('despegar', tactil ? 'Instructor: arrastra la palanca derecha hacia arriba para despegar.' : 'Instructor: pulsa flecha arriba o espacio para despegar.', 5000);
   }
 
@@ -549,6 +549,12 @@
     ng.beginPath(); ng.arc(c + bx * r * 0.9, c + bz * r * 0.9, 6, 0, 6.283); ng.fill();
     ng.fillStyle = '#9fd8ea'; ng.font = '600 11px Rajdhani, sans-serif'; ng.textAlign = 'center';
     ng.fillText(Math.round(incl) + '°', c, W - 2);
+    // punto del triángulo de potencia
+    const tri = SM.Controles.tri;
+    const px = c + tri.x * r * 0.95, py = c + tri.y * r * 0.95;
+    ng.strokeStyle = tri.activo ? '#ffffff' : 'rgba(255,255,255,0.45)'; ng.lineWidth = tri.activo ? 3 : 2;
+    ng.beginPath(); ng.arc(px, py, tri.activo ? 13 : 10, 0, 6.283); ng.stroke();
+    if (tri.activo) { ng.beginPath(); ng.moveTo(c, c); ng.lineTo(px, py); ng.stroke(); }
   }
 
   SM.Controles.iniciar();

@@ -5,8 +5,9 @@
   const SM = window.SM = window.SM || {};
 
   const ent = { mx: 0, mz: 0, sube: 0, giro: 0, impulso: false };
-  // Modo Piloto: corrección de cada emisor (arrastrando su indicador) y emisores dañados
+  // Modo Piloto: corrección de cada emisor (triángulo de potencia) y emisores dañados
   const ajusteTactil = [0, 0, 0];
+  const tri = { x: 0, y: 0, activo: false };
   const danado = [false, false, false];
   const TECLAS_EM = [['KeyT', 'KeyG'], ['KeyY', 'KeyH'], ['KeyU', 'KeyJ']];
   const teclas = new Set();
@@ -71,26 +72,41 @@
       btn.addEventListener('pointerup', fin);
       btn.addEventListener('pointercancel', fin);
 
-      // indicadores de emisores como deslizadores (Modo Piloto y Gravity Lab)
-      document.querySelectorAll('#emisores .em').forEach((el, i) => {
-        let id = null, y0 = 0, largo = null, movido = false;
-        el.addEventListener('pointerdown', e => {
-          if (!document.body.classList.contains('piloto')) return;
-          id = e.pointerId; y0 = e.clientY; movido = false;
-          el.setPointerCapture(id); el.classList.add('activo');
-          largo = setTimeout(() => { if (!movido) { danado[i] = !danado[i]; el.classList.toggle('danado', danado[i]); try { navigator.vibrate && navigator.vibrate(40); } catch (x) { /* */ } } }, 650);
-          e.preventDefault(); e.stopPropagation();
-        });
-        el.addEventListener('pointermove', e => {
-          if (e.pointerId !== id) return;
-          const d = (y0 - e.clientY) / 45;
-          if (Math.abs(y0 - e.clientY) > 8) movido = true;
-          ajusteTactil[i] = Math.max(-1, Math.min(1, d));
-        });
-        const fin = e => { if (e.pointerId !== id) return; id = null; ajusteTactil[i] = 0; clearTimeout(largo); el.classList.remove('activo'); };
-        el.addEventListener('pointerup', fin);
-        el.addEventListener('pointercancel', fin);
+      // Triángulo de potencia (Modo Piloto y Gravity Lab): un dedo reparte la fuerza entre A, B y C.
+      // Arrastrar hacia una esquina da más fuerza a ese emisor y menos a los otros; al soltar vuelve al centro.
+      const nivel = document.getElementById('nivel');
+      const DIRS = [[0, -1], [-0.866, 0.5], [0.866, 0.5]];
+      const RT = 46;
+      let idT = null, tx0 = 0, ty0 = 0;
+      nivel.addEventListener('pointerdown', e => {
+        if (!document.body.classList.contains('piloto') || idT !== null) return;
+        idT = e.pointerId; tx0 = e.clientX; ty0 = e.clientY;
+        nivel.setPointerCapture(idT); tri.activo = true;
+        e.preventDefault(); e.stopPropagation();
       });
+      nivel.addEventListener('pointermove', e => {
+        if (e.pointerId !== idT) return;
+        let x = (e.clientX - tx0) / RT, y = (e.clientY - ty0) / RT;
+        const m = Math.hypot(x, y);
+        if (m > 1) { x /= m; y /= m; }
+        tri.x = x; tri.y = y;
+        DIRS.forEach((d, i) => { ajusteTactil[i] = Math.max(-1, Math.min(1, x * d[0] + y * d[1])); });
+      });
+      const finT = e => { if (e.pointerId !== idT) return; idT = null; tri.x = tri.y = 0; tri.activo = false; ajusteTactil.fill(0); };
+      nivel.addEventListener('pointerup', finT);
+      nivel.addEventListener('pointercancel', finT);
+
+      // Botón de averías: cada toque daña el siguiente emisor (A, B, C) y luego los repara
+      const btnAv = document.getElementById('btn-averia');
+      let averia = -1;
+      const pintarAveria = () => {
+        danado.fill(false); if (averia >= 0) danado[averia] = true;
+        btnAv.textContent = averia >= 0 ? 'AV·' + 'ABC'[averia] : 'AV';
+        btnAv.classList.toggle('on', averia >= 0);
+        document.querySelectorAll('#emisores .em').forEach((el, i) => el.classList.toggle('danado', danado[i]));
+      };
+      btnAv.addEventListener('click', () => { averia = averia >= 2 ? -1 : averia + 1; pintarAveria(); try { navigator.vibrate && navigator.vibrate(30); } catch (x) { /* */ } });
+      this._reparar = () => { averia = -1; pintarAveria(); };
 
       addEventListener('keydown', e => { teclas.add(e.code); if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); });
       addEventListener('keyup', e => teclas.delete(e.code));
@@ -113,7 +129,8 @@
       };
     },
     leer() { return ent; },
-    reparar() { danado.fill(false); document.querySelectorAll('#emisores .em').forEach(el => el.classList.remove('danado')); },
+    tri,
+    reparar() { if (this._reparar) this._reparar(); else danado.fill(false); },
     tecla(c) { return teclas.has(c); }
   };
 })();

@@ -123,16 +123,17 @@ body.vertical #girar{display:grid;position:fixed;inset:0;place-items:center;back
 @keyframes girar{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 /* Modo Piloto */
 body.piloto #emisores{pointer-events:auto}
-body.piloto .em{cursor:ns-resize;touch-action:none;padding:2px 4px;border-radius:8px}
+body.piloto .em{padding:2px 4px;border-radius:8px}
 body.piloto .em .tubo{height:58px;width:16px}
-body.piloto .em.activo{background:rgba(95,227,255,.15)}
 .em.danado b{border-style:dashed;opacity:.55}
 .em.danado .tubo::after{content:"50%";position:absolute;inset:auto 0 2px;font-size:9px;text-align:center;color:#fff}
-#nivel{width:84px;height:84px;display:none}
+#nivel{width:112px;height:112px;display:none;touch-action:none;cursor:grab;border-radius:50%;background:rgba(95,227,255,.06)}
 body.piloto #nivel{display:block}
 #emisores{display:flex;gap:10px;align-items:center}
 #btn-estab{display:none;width:auto;padding:0 8px;font-size:10px;letter-spacing:1px}
-body.piloto #btn-estab{display:grid}
+body.piloto #btn-estab,body.piloto #btn-averia{display:grid}
+#btn-averia{display:none;width:auto;padding:0 8px;font-size:10px;letter-spacing:1px}
+#btn-averia.on{border-color:#ff6b6b;color:#ffb3b3}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{flex:1;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid rgba(95,227,255,.4);background:rgba(6,30,52,.7);font-size:15px}
 .seg button.sel{background:rgba(95,227,255,.28);border-color:var(--cian);color:#fff}
@@ -170,7 +171,7 @@ body.en-lab.lab-manual .zona,body.en-lab.lab-manual #btn-impulso{display:none}
 body.en-lab:not(.lab-plegado) #zona-izq{display:none}
 #aviso.descubre{font-size:16px;border-color:rgba(255,176,32,.7);max-width:min(620px,90vw)}
 #aviso.descubre::before{content:"DESCUBRIMIENTO · ";color:var(--oro);font:700 12px Orbitron,sans-serif}
-@media (max-height:420px){#lab-panel{top:calc(112px + var(--sa-t))}.btn small{display:none}.capa{align-items:flex-start}body.piloto .em .tubo{height:40px}#nivel{width:64px;height:64px}.em .tubo{height:30px}#emisores{padding:6px 10px;gap:10px}.em b{width:22px;height:22px;font-size:11px}h1{font-size:30px}.btn{padding:9px 14px;font-size:17px}.menu-col{gap:9px}.ayuda{display:none}#radar{width:96px;height:96px}.dato b{font-size:22px}.stick{transform:scale(.88)}#btn-impulso{right:calc(170px + var(--sa-r));bottom:calc(100px + var(--sa-b))}}
+@media (max-height:420px){#lab-panel{top:calc(112px + var(--sa-t))}.btn small{display:none}.capa{align-items:flex-start}body.piloto .em .tubo{height:40px}#nivel{width:92px;height:92px}.em .tubo{height:30px}#emisores{padding:6px 10px;gap:10px}.em b{width:22px;height:22px;font-size:11px}h1{font-size:30px}.btn{padding:9px 14px;font-size:17px}.menu-col{gap:9px}.ayuda{display:none}#radar{width:96px;height:96px}.dato b{font-size:22px}.stick{transform:scale(.88)}#btn-impulso{right:calc(170px + var(--sa-r));bottom:calc(100px + var(--sa-b))}}
 @media (prefers-reduced-motion:reduce){#girar .movil,#linea-agua.activo,#destello.activo{animation:none}}
 </style>
 </head>
@@ -195,6 +196,7 @@ body.en-lab:not(.lab-plegado) #zona-izq{display:none}
       <button class="panel btn-peq" id="btn-camara" aria-label="Cambiar cámara">CAM</button>
       <button class="panel btn-peq" id="btn-sonido" aria-label="Sonido">SON</button>
       <button class="panel btn-peq" id="btn-estab" aria-label="Estabilizador">EST</button>
+      <button class="panel btn-peq" id="btn-averia" aria-label="Dañar un emisor">AV</button>
     </div>
     <canvas id="radar" width="236" height="236" class="panel"></canvas>
   </div>
