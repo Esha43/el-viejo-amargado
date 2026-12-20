@@ -156,6 +156,27 @@ body.cabina:not([data-modo=menu]) #cabina{display:block}
 body.en-lab #lab-panel{display:flex}
 body.en-lab.lab-plegado #lab-panel{bottom:auto;overflow:hidden}
 body.en-lab.lab-plegado #lab-panel > :not(#lab-cab){display:none!important}
+#lab-modo{min-height:32px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,176,32,.6);background:none;font:700 11px Orbitron,sans-serif;color:#ffd27a}
+#lab-avanzado{display:none;flex-direction:column;gap:8px}
+body.lab-avz #lab-avanzado{display:flex}
+body.lab-avz #lab-guia{display:none}
+#lab-guia{display:flex;flex-direction:column;gap:10px}
+#guia-nav{display:flex;align-items:center;gap:8px}
+#guia-nav>div{flex:1;text-align:center;display:flex;flex-direction:column}
+#guia-nav small{font-size:12px;color:#9fd8ea}
+#guia-nav b{font-size:17px;color:#ffd27a;line-height:1.2}
+#guia-nav button{width:48px;height:48px;flex:none;border-radius:12px;border:1px solid rgba(95,227,255,.5);background:rgba(6,30,52,.7);font-size:18px}
+#guia-pasos{margin:0;padding-left:22px;font-size:16px;line-height:1.35;color:#e6f7fd}
+#guia-pasos li{margin:3px 0}
+.btn-guia{min-height:52px;border-radius:12px;border:2px solid var(--oro);background:rgba(255,176,32,.16);color:#fff;font:700 17px Rajdhani,sans-serif}
+#guia-controles{display:flex;flex-direction:column;gap:12px}
+.gc label{display:flex;justify-content:space-between;font-size:16px;color:#e6f7fd}
+.gc label b{color:#fff}
+.gc input[type=range]{width:100%;height:44px;accent-color:var(--cian);touch-action:none}
+.gc input[type=range]::-webkit-slider-thumb{width:34px;height:34px}
+.gc .seg button{min-height:48px;font-size:16px}
+.gc .btn-guia{width:100%}
+.gc-hecho{font-size:16px;color:#7ff2ad;text-align:center}
 #lab-cab{display:flex;justify-content:space-between;align-items:center;font:800 14px Orbitron,sans-serif;color:var(--cian)}
 #lab-plegar{min-width:44px;min-height:32px;border-radius:8px;border:1px solid rgba(95,227,255,.4);background:none;font-size:12px}
 #lab-panel label{display:flex;flex-direction:column;font-size:13px;color:#cfe9f3;gap:2px}
@@ -173,12 +194,14 @@ body.en-lab.lab-plegado #lab-panel > :not(#lab-cab){display:none!important}
 .lab-exp-item.hecho{color:#7ff2ad}
 #lab-pista{margin:0;font-size:13px;color:#cfe9f3;font-weight:500}
 #lab-diario{font-size:12px;color:#ffd27a}
+body.en-lab #emisores{left:auto;right:calc(150px + var(--sa-r));transform:none}
+body.en-lab #instructor{top:calc(6px + var(--sa-t));left:calc(50% - 30px);max-width:min(420px,54vw);font-size:16px;padding:6px 14px 4px}
 body.en-lab #crono,body.en-lab #flecha{display:none!important}
 body.en-lab.lab-manual .zona,body.en-lab.lab-manual #btn-impulso{display:none}
 body.en-lab:not(.lab-plegado) #zona-izq{display:none}
 #aviso.descubre{font-size:16px;border-color:rgba(255,176,32,.7);max-width:min(620px,90vw)}
 #aviso.descubre::before{content:"DESCUBRIMIENTO · ";color:var(--oro);font:700 12px Orbitron,sans-serif}
-@media (max-height:420px){#instructor{top:calc(64px + var(--sa-t));font-size:16px}#lab-panel{top:calc(112px + var(--sa-t))}.btn small{display:none}.capa{align-items:flex-start}body.piloto .em .tubo{height:40px}#nivel{width:92px;height:92px}.em .tubo{height:30px}#emisores{padding:6px 10px;gap:10px}.em b{width:22px;height:22px;font-size:11px}h1{font-size:30px}.btn{padding:9px 14px;font-size:17px}.menu-col{gap:9px}.ayuda{display:none}#radar{width:96px;height:96px}.dato b{font-size:22px}.stick{transform:scale(.88)}#btn-impulso{right:calc(170px + var(--sa-r));bottom:calc(100px + var(--sa-b))}}
+@media (max-height:420px){#guia-pasos{font-size:14px}#guia-nav button{width:42px;height:42px}#guia-nav b{font-size:15px}.btn-guia{min-height:46px}#lab-guia{gap:8px}.gc input[type=range]{height:38px}#lab-panel{width:min(330px,42vw)}#instructor{top:calc(64px + var(--sa-t));font-size:16px}#lab-panel{top:calc(112px + var(--sa-t))}.btn small{display:none}.capa{align-items:flex-start}body.piloto .em .tubo{height:40px}#nivel{width:92px;height:92px}.em .tubo{height:30px}#emisores{padding:6px 10px;gap:10px}.em b{width:22px;height:22px;font-size:11px}h1{font-size:30px}.btn{padding:9px 14px;font-size:17px}.menu-col{gap:9px}.ayuda{display:none}#radar{width:96px;height:96px}.dato b{font-size:22px}.stick{transform:scale(.88)}#btn-impulso{right:calc(170px + var(--sa-r));bottom:calc(100px + var(--sa-b))}}
 @media (prefers-reduced-motion:reduce){#girar .movil,#linea-agua.activo,#destello.activo{animation:none}}
 </style>
 </head>
@@ -226,7 +249,15 @@ body.en-lab:not(.lab-plegado) #zona-izq{display:none}
 <div id="aviso"></div>
 <div id="instructor" role="status"><span class="txt"></span><i>toca para cerrar</i></div>
 <div class="panel" id="lab-panel">
-  <div id="lab-cab">GRAVITY LAB <button id="lab-plegar" aria-label="Plegar panel">▾</button></div>
+  <div id="lab-cab">GRAVITY LAB <span><button id="lab-modo" aria-label="Cambiar entre guiado y avanzado">Avanzado</button> <button id="lab-plegar" aria-label="Plegar panel">▾</button></span></div>
+  <div id="lab-guia">
+    <div id="guia-nav"><button id="guia-ant" aria-label="Experimento anterior">◀</button><div><small id="guia-num"></small><b id="guia-tit"></b></div><button id="guia-sig" aria-label="Experimento siguiente">▶</button></div>
+    <div id="guia-controles"></div>
+    <button class="btn-guia" id="guia-preparar">Preparar la nave</button>
+    <ol id="guia-pasos"></ol>
+    <div id="lab-diario"></div>
+  </div>
+  <div id="lab-avanzado">
   <p class="seg-tit">Control</p>
   <div class="seg"><button data-lab-control="asistido">Asistido</button><button data-lab-control="manual">Manual</button></div>
   <div id="lab-emisores" hidden></div>
@@ -240,7 +271,8 @@ body.en-lab:not(.lab-plegado) #zona-izq{display:none}
   <p class="seg-tit">Experimentos</p>
   <div id="lab-exp"></div>
   <p id="lab-pista"></p>
-  <div id="lab-diario"></div>
+  </div>
+</div>
 </div>
 
 <div class="capa" id="menu">

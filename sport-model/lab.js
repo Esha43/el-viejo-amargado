@@ -22,21 +22,37 @@
     respuesta: 0.07, estab: 'completo', inercia: true, tiempo: 1
   };
 
+  // Cada experimento guiado: pasos cortos, cómo se prepara la nave y solo los mandos que hacen falta.
   const EXPERIMENTOS = [
     { id: 'momento', titulo: 'Sube solo el emisor A', pista: 'En Manual, pon A un poco más fuerte que B y C (por ejemplo 35 % frente a 25 %).',
+      pasos: ['Pulsa «Preparar la nave»: los tres emisores empujan igual y el estabilizador se apaga.', 'Sube el emisor A hasta un 35 % o más.', 'Mira cómo se levanta el morro.'],
+      preparar: { control: 'manual', int: [27, 27, 27], estab: 'apagado', inercia: true },
+      controles: ['intA'],
       descubre: 'Momento: una fuerza aplicada lejos del centro no solo empuja, también hace girar. Por eso el morro sube.' },
     { id: 'neta', titulo: 'Inclina los tres campos igual', pista: 'En Manual, da la misma inclinación lateral o hacia delante a A, B y C. Usa "Igualar".',
+      pasos: ['Pulsa «Preparar la nave».', 'Mueve «Inclinar los tres» hacia un lado, más de 10°.', 'La nave se desliza sin girar.'],
+      preparar: { control: 'manual', int: [27, 27, 27], estab: 'completo', inercia: true },
+      controles: ['incl3', 'fuerza3'],
       descubre: 'Fuerza neta: si los tres campos empujan igual hacia un lado, sus fuerzas se suman y la nave se desplaza sin girar.' },
     { id: 'equilibrio', titulo: 'Quédate suspendido inclinado unos 30°', pista: 'Apaga el estabilizador y descompensa un emisor hasta que la nave se quede quieta e inclinada.',
+      pasos: ['Pulsa «Preparar la nave»: el estabilizador se apaga y el tiempo va lento.', 'Despega con la palanca derecha hacia arriba.', 'Arrastra el triángulo hacia una esquina hasta que el nivel marque unos 30° (amarillo).', 'Aguanta quieto 3 segundos.'],
+      preparar: { control: 'asistido', estab: 'apagado', inercia: true, tiempo: 0.25 },
+      controles: ['tiempo', 'estab'],
       descubre: 'Equilibrio: cuando todas las fuerzas y giros se compensan, la nave se queda quieta aunque esté inclinada.' },
     { id: 'inercia', titulo: 'Quita el campo de inercia y déjate llevar', pista: 'Desactiva "Campo de inercia". En Manual, inclina los campos para moverte y luego vuelve a ponerlos rectos.',
+      pasos: ['Pulsa «Preparar la nave»: el campo de inercia se apaga.', 'Inclina los tres para coger velocidad.', 'Pulsa «Poner rectos» y mira: la nave sigue moviéndose sola.'],
+      preparar: { control: 'manual', int: [27, 27, 27], estab: 'completo', inercia: false },
+      controles: ['incl3', 'rectos'],
       descubre: 'Inercia: si nada la frena, la nave sigue moviéndose a la misma velocidad. Hace falta una fuerza para parar.' },
     { id: 'rotacion', titulo: 'Haz girar la nave 360° sobre sí misma', pista: 'Con la palanca derecha a un lado, o en Manual inclinando cada campo en un sentido distinto.',
+      pasos: ['Pulsa «Preparar la nave».', 'Despega con la palanca derecha hacia arriba.', 'Lleva la palanca derecha a un lado y mantenla hasta dar una vuelta completa.'],
+      preparar: { control: 'asistido', estab: 'completo', inercia: true },
+      controles: [],
       descubre: 'Rotación: las fuerzas que empujan en sentidos opuestos alrededor del centro hacen girar la nave sin desplazarla.' }
   ];
   let diario = [];
   try { diario = JSON.parse(localStorage.getItem('sportmodel-diario') || '[]'); } catch (e) { diario = []; }
-  const progreso = { activo: 0, t: 0, giro: 0 };
+  const progreso = { activo: 0, t: 0, giro: 0, listo: false };
 
   let grupo = null, flechas = [], flechaNeta, flechaPeso;
   const COLORES = [0xff4d5e, 0x38e07b, 0xffd23f];
@@ -108,7 +124,7 @@
         <label>Izquierda / derecha <span id="lab-lv-${i}">0°</span><input type="range" id="lab-tl-${i}" min="-45" max="45" value="0"></label>
       </div>`).join('');
     $('lab-emisores').innerHTML = filas + '<button class="btn-mini" id="lab-igualar">Igualar B y C a A</button><button class="btn-mini" id="lab-flotar">Los tres al 25 % (flotar)</button>';
-    const sync = () => {
+    sync = () => {
       ajustes.em.forEach((e, i) => {
         e.int = +$('lab-int-' + i).value / 100;
         e.tf = +$('lab-tf-' + i).value * Math.PI / 180;
@@ -145,7 +161,81 @@
     document.querySelectorAll('[data-lab-estab]').forEach(b => b.onclick = () => { ajustes.estab = b.dataset.labEstab; pintarPanel(); });
     document.querySelectorAll('[data-lab-tiempo]').forEach(b => b.onclick = () => { ajustes.tiempo = +b.dataset.labTiempo; pintarPanel(); });
     $('lab-plegar').onclick = () => { document.body.classList.toggle('lab-plegado'); };
+    // Avanzado: panel completo, y la nave se congela para tocar con calma (se puede poner en Normal)
+    $('lab-modo').onclick = () => {
+      const avz = document.body.classList.toggle('lab-avz');
+      $('lab-modo').textContent = avz ? 'Guiado' : 'Avanzado';
+      ajustes.tiempo = avz ? 0 : 1;
+      document.body.classList.remove('lab-plegado');
+      pintarPanel();
+    };
+    $('guia-ant').onclick = () => elegirExp(progreso.activo - 1);
+    $('guia-sig').onclick = () => elegirExp(progreso.activo + 1);
+    $('guia-preparar').onclick = () => {
+      const ex = EXPERIMENTOS[progreso.activo < 0 ? 0 : progreso.activo];
+      if (progreso.activo < 0) progreso.activo = 0;
+      fijar(ex.preparar);
+      $('lab-reiniciar').click();
+      progreso.t = 0; progreso.giro = 0; progreso.listo = true; progreso.hecho = false;
+      pintarPanel();
+    };
     sync();
+    pintarPanel();
+  }
+
+  // ---------- Modo guiado
+  let sync = () => {};
+  function fijar(cfg) {
+    const ctl = cfg.control || 'asistido';
+    ajustes.control = ctl;
+    [0, 1, 2].forEach(i => {
+      $('lab-int-' + i).value = cfg.int ? cfg.int[i] : 0;
+      $('lab-tf-' + i).value = 0; $('lab-tl-' + i).value = 0; $('lab-on-' + i).checked = true;
+    });
+    $('lab-inercia').checked = cfg.inercia !== false;
+    ajustes.estab = cfg.estab || 'completo';
+    ajustes.tiempo = cfg.tiempo || 1;
+    sync();
+  }
+  function controlGuia(tipo) {
+    const d = document.createElement('div'); d.className = 'gc';
+    const rango = (txt, min, max, val, uni, alCambiar) => {
+      d.innerHTML = `<label><span>${txt}</span><b>${val}${uni}</b></label><input type="range" min="${min}" max="${max}" value="${val}">`;
+      const r = d.querySelector('input'), v = d.querySelector('b');
+      r.oninput = () => { v.textContent = r.value + uni; alCambiar(+r.value); sync(); };
+    };
+    const seg = (txt, attr, opciones, actual, alElegir) => {
+      d.innerHTML = `<label><span>${txt}</span></label><div class="seg">${opciones.map(([v, n]) => `<button data-${attr}="${v}" class="${String(v) === String(actual) ? 'sel' : ''}">${n}</button>`).join('')}</div>`;
+      d.querySelectorAll('button').forEach(b => b.onclick = () => { d.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); alElegir(b.dataset[attr.replace(/-./g, m => m[1].toUpperCase())]); });
+    };
+    switch (tipo) {
+      case 'intA': rango('Emisor A', 0, 60, $('lab-int-0').value, ' %', v => { $('lab-int-0').value = v; }); break;
+      case 'fuerza3': rango('Fuerza de los tres', 0, 60, $('lab-int-0').value, ' %', v => { [0, 1, 2].forEach(i => { $('lab-int-' + i).value = v; }); }); break;
+      case 'incl3': rango('Inclinar los tres (atrás ◀ ▶ adelante)', -30, 30, $('lab-tf-0').value, '°', v => { [0, 1, 2].forEach(i => { $('lab-tf-' + i).value = v; }); }); break;
+      case 'rectos': d.innerHTML = '<button class="btn-guia">Poner los tres rectos</button>';
+        d.querySelector('button').onclick = () => {
+          [0, 1, 2].forEach(i => { $('lab-tf-' + i).value = 0; $('lab-tl-' + i).value = 0; }); sync();
+          const r = $('guia-controles').querySelector('input[type=range]'); if (r) { r.value = 0; r.oninput(); }
+        }; break;
+      case 'tiempo': seg('Tiempo', 'g-tiempo', [[1, 'Normal'], [0.25, 'Lento']], ajustes.tiempo, v => { ajustes.tiempo = +v; }); break;
+      case 'estab': seg('Estabilizador', 'g-estab', [['completo', 'Completo'], ['apagado', 'Apagado']], ajustes.estab, v => { ajustes.estab = v; }); break;
+    }
+    return d;
+  }
+  function pintarGuia() {
+    const i = progreso.activo < 0 ? EXPERIMENTOS.length - 1 : progreso.activo;
+    const ex = EXPERIMENTOS[i];
+    $('guia-num').textContent = `Experimento ${i + 1} de ${EXPERIMENTOS.length}` + (diario.includes(ex.id) ? ' · ✓ hecho' : '');
+    $('guia-tit').textContent = ex.titulo;
+    $('guia-pasos').innerHTML = ex.pasos.map(p => `<li>${p}</li>`).join('');
+    $('guia-preparar').textContent = progreso.listo ? 'Empezar de nuevo' : 'Preparar la nave';
+    const gc = $('guia-controles'); gc.innerHTML = '';
+    if (progreso.listo) ex.controles.forEach(t => gc.appendChild(controlGuia(t)));
+    if (progreso.listo && !ex.controles.length) gc.innerHTML = '<p class="gc-hecho">Usa las palancas de la pantalla.</p>';
+  }
+  function elegirExp(i) {
+    progreso.activo = (i + EXPERIMENTOS.length) % EXPERIMENTOS.length;
+    progreso.t = 0; progreso.giro = 0; progreso.listo = false; progreso.hecho = false;
     pintarPanel();
   }
 
@@ -160,7 +250,8 @@
       `<button class="lab-exp-item${i === progreso.activo ? ' sel' : ''}${diario.includes(e.id) ? ' hecho' : ''}" data-exp="${i}">${diario.includes(e.id) ? '✓ ' : ''}${e.titulo}</button>`).join('');
     $('lab-pista').textContent = ex ? ex.pista : '';
     $('lab-diario').textContent = `Diario del piloto: ${diario.length}/${EXPERIMENTOS.length} descubrimientos`;
-    document.querySelectorAll('[data-exp]').forEach(b => b.onclick = () => { progreso.activo = +b.dataset.exp; progreso.t = 0; progreso.giro = 0; pintarPanel(); });
+    document.querySelectorAll('[data-exp]').forEach(b => b.onclick = () => elegirExp(+b.dataset.exp));
+    pintarGuia();
   }
 
   // ---------- Entradas para la física
@@ -181,7 +272,7 @@
   const tmp = new V3(), tmp2 = new V3();
   function comprobar(nave, dt, aviso) {
     const ex = EXPERIMENTOS[progreso.activo];
-    if (!ex) return;
+    if (!ex || progreso.hecho) return;
     const fw = tmp.set(0, 0, -1).applyQuaternion(nave.q);
     const up = tmp2.set(0, 1, 0).applyQuaternion(nave.q);
     const incl = Math.acos(Math.min(1, up.y)) * 180 / Math.PI;
@@ -216,10 +307,9 @@
       }
       aviso(ex.descubre, 7000, 'descubre');
       SM.Audio.golpe('meta');
-      progreso.t = 0; progreso.giro = 0;
-      const sig = EXPERIMENTOS.findIndex(e => !diario.includes(e.id));
-      progreso.activo = sig >= 0 ? sig : -1;
+      progreso.t = 0; progreso.giro = 0; progreso.hecho = true;
       pintarPanel();
+      $('guia-controles').insertAdjacentHTML('afterbegin', '<p class="gc-hecho">✓ ¡Conseguido! Pulsa ▶ para el siguiente.</p>');
     }
   }
 
@@ -251,7 +341,15 @@
   SM.Lab = {
     mundo: mundoLab, ajustes, SUELO,
     crear,
-    activar(on) { if (grupo) grupo.visible = on; document.body.classList.toggle('en-lab', on); if (on) pintarPanel(); },
+    activar(on) {
+      if (grupo) grupo.visible = on;
+      document.body.classList.toggle('en-lab', on);
+      if (on) {
+        document.body.classList.remove('lab-avz'); $('lab-modo').textContent = 'Avanzado';
+        ajustes.tiempo = 1; progreso.listo = false; progreso.hecho = false;
+        pintarPanel();
+      }
+    },
     entrada, comprobar, actualizarFlechas,
     inicio() { return { x: 0, y: SUELO + SM.Nave.P.semiAltura + 0.05, z: 30 }; }
   };
