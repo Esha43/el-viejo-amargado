@@ -1077,5 +1077,365 @@
    "origen": "generada por Emilio con IA"
   },
   "collection": "navidad"
+ },
+ {
+  "id": "c070",
+  "file": "img/cartas/c070.webp",
+  "category": "Animales",
+  "description": "Leopardo de las nieves sentado en un risco ante montañas nevadas y un águila",
+  "tags": [
+   "leopardo",
+   "nieve",
+   "montañas",
+   "águila",
+   "frío"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "animales"
+ },
+ {
+  "id": "c071",
+  "file": "img/cartas/c071.webp",
+  "category": "Animales",
+  "description": "Zorra con sus cachorros jugando en un claro del bosque lleno de flores",
+  "tags": [
+   "zorros",
+   "cachorros",
+   "bosque",
+   "juego",
+   "flores"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "animales"
+ },
+ {
+  "id": "c072",
+  "file": "img/cartas/c072.webp",
+  "category": "Animales",
+  "description": "Búho nival en una rama nevada mirando, con una liebre al pie",
+  "tags": [
+   "búho",
+   "nieve",
+   "liebre",
+   "bosque",
+   "amanecer"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "animales"
+ },
+ {
+  "id": "c073",
+  "file": "img/cartas/c073.webp",
+  "category": "Animales",
+  "description": "Nutrias jugando y deslizándose en un arroyo del bosque",
+  "tags": [
+   "nutrias",
+   "agua",
+   "arroyo",
+   "juego",
+   "martín pescador"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "animales"
+ },
+ {
+  "id": "c074",
+  "file": "img/cartas/c074.webp",
+  "category": "Animales",
+  "description": "Elefante en la sabana seca al atardecer con su manada al fondo",
+  "tags": [
+   "elefante",
+   "sabana",
+   "atardecer",
+   "polvo",
+   "manada"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "animales"
+ },
+ {
+  "id": "c075",
+  "file": "img/cartas/c075.webp",
+  "category": "Animales",
+  "description": "Osa con tres oseznos pescando salmones en un río",
+  "tags": [
+   "osos",
+   "río",
+   "peces",
+   "familia",
+   "arcoíris"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "animales"
+ },
+ {
+  "id": "c076",
+  "file": "img/cartas/c076.webp",
+  "category": "Animales",
+  "description": "Lobo sobre una roca mirando un valle con niebla y un águila",
+  "tags": [
+   "lobo",
+   "montaña",
+   "niebla",
+   "águila",
+   "amanecer"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "animales"
+ },
+ {
+  "id": "c077",
+  "file": "img/cartas/c077.webp",
+  "category": "Animales",
+  "description": "Delfines y una ballena saltando en el mar con peces voladores",
+  "tags": [
+   "delfines",
+   "ballena",
+   "mar",
+   "gaviotas",
+   "salto"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "animales"
+ },
+ {
+  "id": "c078",
+  "file": "img/cartas/c078.webp",
+  "category": "Animales",
+  "description": "Ciervo blanco en un bosque con rayos de luz, un zorro y ratones",
+  "tags": [
+   "ciervo",
+   "blanco",
+   "bosque",
+   "luz",
+   "zorro"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "animales"
+ },
+ {
+  "id": "c079",
+  "file": "img/cartas/c079.webp",
+  "category": "Animales",
+  "description": "León con pájaros en la melena junto a un cachorro y suricatos",
+  "tags": [
+   "león",
+   "cachorro",
+   "sabana",
+   "pájaros",
+   "suricatos"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "animales"
+ },
+ {
+  "id": "c080",
+  "file": "img/cartas/c080.webp",
+  "category": "Fiesta",
+  "description": "Puerto en fiesta con noria, banderines, barcos y un monstruo marino sonriente",
+  "tags": [
+   "puerto",
+   "feria",
+   "noria",
+   "barcos",
+   "monstruo"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "fiesta"
+ },
+ {
+  "id": "c081",
+  "file": "img/cartas/c081.webp",
+  "category": "Fiesta",
+  "description": "Comida familiar bajo los manzanos con música, farolillos y animales",
+  "tags": [
+   "comida",
+   "familia",
+   "música",
+   "manzanos",
+   "farolillos"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "fiesta"
+ },
+ {
+  "id": "c082",
+  "file": "img/cartas/c082.webp",
+  "category": "Fiesta",
+  "description": "Niños corriendo con cometas de dragones y peces junto al mar",
+  "tags": [
+   "cometas",
+   "niños",
+   "dragones",
+   "perro",
+   "pradera"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "fiesta"
+ },
+ {
+  "id": "c083",
+  "file": "img/cartas/c083.webp",
+  "category": "Fiesta",
+  "description": "Fiesta de las flores en una plaza con pájaros gigantes de mimbre y un burro",
+  "tags": [
+   "flores",
+   "plaza",
+   "baile",
+   "burro",
+   "pompas"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "fiesta"
+ },
+ {
+  "id": "c084",
+  "file": "img/cartas/c084.webp",
+  "category": "Fiesta",
+  "description": "Niña subida a un oso alcanzando una manzana dorada en una cosecha",
+  "tags": [
+   "manzanas",
+   "oso",
+   "cosecha",
+   "niños",
+   "granja"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "fiesta"
+ },
+ {
+  "id": "c085",
+  "file": "img/cartas/c085.webp",
+  "category": "Fiesta",
+  "description": "Dos niños volando agarrados a farolillos sobre el campo",
+  "tags": [
+   "farolillos",
+   "vuelo",
+   "niños",
+   "gato",
+   "campo"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "fiesta"
+ },
+ {
+  "id": "c086",
+  "file": "img/cartas/c086.webp",
+  "category": "Fiesta",
+  "description": "Oso blanco con corona de flores corriendo con niños entre girasoles",
+  "tags": [
+   "oso",
+   "girasoles",
+   "niños",
+   "perro",
+   "mariposas"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "fiesta"
+ },
+ {
+  "id": "c087",
+  "file": "img/cartas/c087.webp",
+  "category": "Fiesta",
+  "description": "Árbol gigante con pasarelas, mercado y columpios",
+  "tags": [
+   "árbol",
+   "casa",
+   "mercado",
+   "columpios",
+   "cascada"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "fiesta"
+ },
+ {
+  "id": "c088",
+  "file": "img/cartas/c088.webp",
+  "category": "Fiesta",
+  "description": "Niños montados en una tortuga gigante en un lago de verano",
+  "tags": [
+   "tortuga",
+   "lago",
+   "niños",
+   "baño",
+   "verano"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "fiesta"
+ },
+ {
+  "id": "c089",
+  "file": "img/cartas/c089.webp",
+  "category": "Fiesta",
+  "description": "Baile en el prado con violín y acordeón entre ciervos, tejones y zorros",
+  "tags": [
+   "baile",
+   "música",
+   "prado",
+   "animales",
+   "fiesta"
+  ],
+  "meta": {
+   "autor": "Emilio",
+   "origen": "generada por Emilio con IA"
+  },
+  "collection": "fiesta"
  }
 ]
