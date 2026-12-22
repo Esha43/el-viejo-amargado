@@ -3,7 +3,7 @@ import { RedMovil, normalizarCodigo, nuevoToken } from "../net/red.js";
 import { SE_VOTA } from "../net/sala.js";
 import { CATEGORIAS, NOMBRE_CATEGORIA, NOMBRE_NIVEL, MARCAS, REGLAS } from "../engine/reglas.js";
 import { esc, corto, plural, cartaHTML, fichaHTML } from "./fichas.js";
-import { MEDIDAS, inicioHTML } from "./pantallas.js";
+import { MEDIDAS, inicioHTML, nuevaHTML, ponerEquipo, leerNueva } from "./pantallas.js";
 import { COLOR, bombaSVG } from "./bombas.js";
 import { icono } from "./estampas.js";
 import { textoAccion } from "./sala.js";
@@ -85,7 +85,7 @@ const seguir = (texto) => (S.portavoz ? boton("seguir", texto, 'class="fuerte"')
 function jugar() {
   const v = S.vista, q = v?.pregunta;
   switch (S.fase) {
-    case "inicio": return S.portavoz ? inicioHTML(S.guardada, S.config ?? {}) : `<h2>Ya estás en la sala</h2><p>${esc(jefe())} prepara la partida en su móvil. También se puede empezar desde la tele.</p>`;
+    case "inicio": return S.portavoz ? inicioHTML(S) : `<h2>Ya estás en la sala</h2><p>${esc(jefe())} prepara la partida en su móvil. También se puede empezar desde la tele.</p>`;
     case "categoria": return `<p class="tenue">Pregunta ${v.turno} de ${v.turnos}</p><h2>¿De qué queréis la pregunta?</h2><div class="lista">${CATEGORIAS.map((c) => {
       const p = v.progreso[c];
       return voto({ tipo: "elegirCategoria", categoria: c }, `<i class="color" style="background:${COLOR[c]}"></i><span>${NOMBRE_CATEGORIA[c]}</span><span>${p.bomba ? "Conseguida, 3 £" : p.prueba ? "<b>Prueba: una bomba</b>" : `${p.aciertos} de ${REGLAS.aciertosHito}, 3 £`}</span>`);
@@ -96,7 +96,7 @@ function jugar() {
     case "acciones": return acciones(v);
     case "escena": return `<h2>Mirad la tele</h2><p>${{ caso: "Los vecinos cuentan quién ha muerto.", abasto: "Ya sabéis de dónde bebía la calle.", medida: "Ahí se explica qué cambia desde hoy.", clausura: "Un obrero quita la manivela de la fuente." }[v.ultimo.tipo]}</p>${seguir("Seguir")}`;
     case "parte": return `<p class="tenue">Parte del día ${v.parte.dia}</p><h2>${esc(v.parte.suceso)}</h2><p class="grande">${v.parte.muertes ? `${v.parte.muertes === 1 ? "Ha muerto" : "Han muerto"} <b class="rojo">${plural(v.parte.muertes, "persona", "personas")}</b>.` : "Hoy no ha muerto nadie."} Hay ${plural(v.enfermos, "persona enferma", "personas enfermas")}.</p>${seguir(`Empezar el día ${v.parte.dia + 1}`)}`;
-    case "fin": return `<h2>${v.fin.gana ? "Habéis parado el cólera" : "La epidemia ha vencido"}</h2><p>La fuente contaminada era la de <b>${esc(soho.fuentes.find((f) => f.id === v.fin.fuente).nombre)}</b>. El plano resuelto está en la tele.</p>${S.portavoz ? `<hr><h3>Otra partida</h3>${inicioHTML(null, S.config ?? {}).replace(/^[\s\S]*?(?=<form)/, "")}` : `<p class="tenue">${esc(jefe())} puede empezar otra partida.</p>`}`;
+    case "fin": return `<h2>${v.fin.gana ? "Habéis parado el cólera" : "La epidemia ha vencido"}</h2><p>La fuente contaminada era la de <b>${esc(soho.fuentes.find((f) => f.id === v.fin.fuente).nombre)}</b>. El plano resuelto está en la tele.</p>${S.portavoz ? `<hr><h3>Otra partida</h3>${nuevaHTML(S.equipos ?? [])}` : `<p class="tenue">${esc(jefe())} puede empezar otra partida.</p>`}`;
   }
 }
 
@@ -150,8 +150,8 @@ const hacer = {
   },
   salir: () => { guardar({ ...leer(), dentro: false }); entrada(); },
   votar: (b) => { const accion = JSON.parse(b.dataset.accion); if (igual(accion, S.voto)) mandar("retirar"); else mandar("voto", { accion }); if (sub) { sub = null; pintar(true); } },
-  cerrar: () => mandar("cerrar"), seguir: () => mandar("seguir"), corcho: () => mandar("corcho"), retomar: () => mandar("retomar"),
-  nueva: () => { const d = Object.fromEntries(new FormData($("#nueva"))); mandar("nueva", { datos: { ...d, reloj: d.reloj === "si" } }); },
+  cerrar: () => mandar("cerrar"), seguir: () => mandar("seguir"), corcho: () => mandar("corcho"), retomar: (b) => mandar("retomar", { id: b.dataset.partida }),
+  nueva: () => mandar("nueva", { datos: leerNueva($("#nueva")) }),
   marcar: (b) => { const { fuente, marca } = b.dataset; mandar("marcar", { fuente, marca: S.vista.cuaderno[fuente] === marca ? null : marca }); },
   elegirCalle: () => { sub = { que: "calle" }; pintar(true); }, elegirFuente: () => { sub = { que: "fuente" }; pintar(true); },
   confirmar: (b) => { sub = { que: "confirmar", fuente: b.dataset.fuente }; pintar(true); }, volver: () => { sub = null; pintar(true); },
