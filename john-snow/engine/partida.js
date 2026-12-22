@@ -8,7 +8,7 @@ import { sembrar, avanzar, porcentajes, cuotas } from "./epidemia.js";
 import { elegirPregunta } from "./preguntas.js";
 
 // Sube cuando cambia la forma de la partida guardada: las de versiones anteriores ya no se pueden continuar.
-export const VERSION = 2;
+export const VERSION = 3;
 /** Jugada que no permiten las reglas. Su mensaje se puede enseñar al equipo. */
 export class Prohibido extends Error {}
 const exigir = (bien, mensaje) => { if (!bien) throw new Prohibido(mensaje); };
@@ -25,7 +25,7 @@ export function crearMotor({ soho, preguntas }) {
     const G = {
       version: VERSION, azar: semilla | 0, equipo: String(equipo).trim().slice(0, 24) || "Sin nombre", nivel, dificultad, reloj, exposicion, hechas: [],
       fase: "categoria", ronda: 1, turno: 1, dinero: P.dineroInicial, acciones: P.accionesPorRonda,
-      progreso: Object.fromEntries(CATEGORIAS.map((c) => [c, { aciertos: 0, quesito: false }])), usadas: [], pregunta: null, respondidas: 0, acertadas: 0,
+      progreso: Object.fromEntries(CATEGORIAS.map((c) => [c, { aciertos: 0, bomba: false }])), usadas: [], pregunta: null, respondidas: 0, acertadas: 0,
       casos: [], abasto: {}, clausuradas: {}, niveles: { higiene: 0, asistencia: 0, agua: 0 }, cartas: [], control: 0, ultimo: null, parte: null, fin: null,
     };
     sembrar(G, soho, fuente);
@@ -33,8 +33,8 @@ export function crearMotor({ soho, preguntas }) {
     return G;
   }
 
-  const quesitos = (G) => CATEGORIAS.filter((c) => G.progreso[c].quesito).length;
-  const tocaPrueba = (G, c) => !G.progreso[c].quesito && G.progreso[c].aciertos >= P.aciertosHito;
+  const bombas = (G) => CATEGORIAS.filter((c) => G.progreso[c].bomba).length;
+  const tocaPrueba = (G, c) => !G.progreso[c].bomba && G.progreso[c].aciertos >= P.aciertosHito;
   // El recargo cuenta clausuras, no errores: si subiera solo al fallar, el precio diría si la anterior era la buena.
   const costeClausura = (G) => P.coste.clausura + P.coste.recargoClausura * Object.keys(G.clausuradas).length;
   const pagar = (G, coste) => {
@@ -43,13 +43,13 @@ export function crearMotor({ soho, preguntas }) {
     G.dinero -= coste; G.acciones--;
   };
 
-  /** Carta de excepción de un quesito. Descarta fuentes, pero nunca señala a la culpable. */
+  /** Carta de excepción de una bomba. Descarta fuentes, pero nunca señala a la culpable. */
   function carta(G, categoria, R) {
     const mala = G.secreto.fuente, fuera = new Set([mala, ...Object.keys(G.clausuradas), ...G.cartas.flatMap((c) => (c.tipo === "sanos" ? c.fuentes : []))]);
     const libres = soho.fuentes.map((f) => f.id).filter((f) => !fuera.has(f));
     if (!libres.length) return null;
     const otra = uno(libres, R);
-    if (quesitos(G) === 4) return { categoria, tipo: "lejos", fuentes: barajar([mala, otra], R), lugar: uno(LEJOS, R) };
+    if (bombas(G) === 4) return { categoria, tipo: "lejos", fuentes: barajar([mala, otra], R), lugar: uno(LEJOS, R) };
     const dichos = new Set(G.cartas.map((c) => c.grupo));
     return { categoria, tipo: "sanos", fuentes: [otra], grupo: uno(GRUPOS.filter((g) => !dichos.has(g)), R) };
   }
@@ -70,7 +70,7 @@ export function crearMotor({ soho, preguntas }) {
       q.premio = 0; q.carta = null; G.respondidas++;
       if (q.acierto) {
         G.acertadas++;
-        if (q.prueba) { avance.quesito = true; q.carta = carta(G, q.categoria, R); if (q.carta) G.cartas.push(q.carta); }
+        if (q.prueba) { avance.bomba = true; q.carta = carta(G, q.categoria, R); if (q.carta) G.cartas.push(q.carta); }
         else { avance.aciertos++; q.premio = P.premio; G.dinero += P.premio; }
       }
       G.fase = "respuesta";
@@ -105,7 +105,7 @@ export function crearMotor({ soho, preguntas }) {
     },
     clausurar(G, { fuente }) {
       exigir(ids.has(fuente), "Elige una fuente en el plano."); exigir(!(fuente in G.clausuradas), "Esa fuente ya está clausurada.");
-      exigir(quesitos(G) >= P.quesitosJunta, `La Junta parroquial pide ${P.quesitosJunta} quesitos.`);
+      exigir(bombas(G) >= P.bombasJunta, `La Junta parroquial pide ${P.bombasJunta} bombas de colección.`);
       pagar(G, costeClausura(G));
       G.clausuradas[fuente] = G.ronda;
       G.ultimo = { tipo: "clausura", fuente };
@@ -116,7 +116,7 @@ export function crearMotor({ soho, preguntas }) {
       G.control = cerrada && (parte.baja || G.enfermos <= P.umbralControl) ? G.control + 1 : 0;
       G.fase = "parte";
       const fin = G.muertes >= LIMITE_MUERTES[G.dificultad] ? "muertes" : G.enfermos >= P.umbralActivos ? "descontrol"
-        : cerrada && quesitos(G) >= P.quesitosVictoria && G.control >= P.boletinesControl ? "victoria" : G.ronda >= P.rondasMax ? "tiempo" : null;
+        : cerrada && bombas(G) >= P.bombasVictoria && G.control >= P.boletinesControl ? "victoria" : G.ronda >= P.rondasMax ? "tiempo" : null;
       if (fin) { G.fase = "fin"; G.fin = { gana: fin === "victoria", motivo: fin }; }
     },
   };
@@ -150,7 +150,7 @@ export function crearMotor({ soho, preguntas }) {
       dinero: G.dinero, acciones: G.acciones, muertes: G.muertes, limiteMuertes: LIMITE_MUERTES[G.dificultad], enfermos: Math.round(G.enfermos), limiteEnfermos: P.umbralActivos,
       historial: G.historial.map((h) => ({ muertes: h.muertes, enfermos: Math.round(h.enfermos) })), porDescubrir: G.secreto.ocultos.length,
       casos: G.casos, abasto: G.abasto, abastoHoy: abastoHoy(G), clausuradas: G.clausuradas, niveles: G.niveles, cartas: G.cartas, ultimo: G.ultimo, parte: G.parte,
-      quesitos: quesitos(G), progreso: Object.fromEntries(CATEGORIAS.map((c) => [c, { ...G.progreso[c], prueba: tocaPrueba(G, c) }])),
+      bombas: bombas(G), progreso: Object.fromEntries(CATEGORIAS.map((c) => [c, { ...G.progreso[c], prueba: tocaPrueba(G, c) }])),
       costes: { ...P.coste, clausura: costeClausura(G) }, respondidas: G.respondidas, acertadas: G.acertadas,
       pregunta: q && {
         categoria: q.categoria, prueba: q.prueba, enunciado: p.enunciado, opciones: q.orden.map((i) => p.respuestas[i]),

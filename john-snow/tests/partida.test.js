@@ -18,8 +18,8 @@ const contestar = (G, categoria, bien = true) => {
 };
 const aAcciones = (G, bien = false) => hacer(contestar(hacer(contestar(G, "historia", bien), "continuar"), "historia", bien), "continuar");
 const no = (G, a, m) => assert.throws(() => M.aplicar(G, a), (e) => e instanceof Prohibido && m.test(e.message));
-/** Deja la partida en acciones con dinero y quesitos, para probar sin jugar diez días. */
-const preparada = (o = {}, quesitos = 3) => { const G = aAcciones(M.crear({ semilla: 4, ...o })); G.dinero = 200; G.acciones = 50; CATEGORIAS.slice(0, quesitos).forEach((c) => (G.progreso[c].quesito = true)); return G; };
+/** Deja la partida en acciones con dinero y bombas, para probar sin jugar diez días. */
+const preparada = (o = {}, bombas = 3) => { const G = aAcciones(M.crear({ semilla: 4, ...o })); G.dinero = 200; G.acciones = 50; CATEGORIAS.slice(0, bombas).forEach((c) => (G.progreso[c].bomba = true)); return G; };
 
 test("empieza con lo que dicen las reglas", () => {
   const v = M.vista(M.crear({ semilla: 1, equipo: "  Los Watson " }));
@@ -33,18 +33,18 @@ test("acertar da 3 £ y avanza; fallar o agotar el tiempo no da nada", () => {
   assert.equal(G.dinero, 11); assert.equal(M.vista(G).pregunta.acierto, false); assert.equal(G.progreso.quimica.aciertos, 1);
 });
 
-test("dos aciertos abren la prueba, que da quesito y carta en vez de dinero, y se puede repetir", () => {
+test("dos aciertos abren la prueba, que da bomba y carta en vez de dinero, y se puede repetir", () => {
   let G = aAcciones(M.crear({ semilla: 3 }), true);
   assert.equal(G.dinero, 14);
   G = contestar(hacer(G, "terminarDia", "continuar"), "historia", false);
-  assert.ok(G.pregunta.prueba && !G.progreso.historia.quesito);
+  assert.ok(G.pregunta.prueba && !G.progreso.historia.bomba);
   G = contestar(hacer(G, "continuar"), "historia");
-  assert.ok(G.pregunta.prueba && G.progreso.historia.quesito && G.cartas.length === 1); assert.equal(G.dinero, 14);
+  assert.ok(G.pregunta.prueba && G.progreso.historia.bomba && G.cartas.length === 1); assert.equal(G.dinero, 14);
 });
 
 test("las acciones cuestan, se acaban y se comprueban", () => {
   const G = aAcciones(M.crear({ semilla: 5 }));
-  no(G, { tipo: "clausurar", fuente: "broad" }, /3 quesitos/);
+  no(G, { tipo: "clausurar", fuente: "broad" }, /3 bombas/);
   let H = hacer(G, "caso", { tipo: "abasto", calle: soho.calles[0].id });
   assert.equal(H.dinero, 3); assert.equal(H.acciones, 1); assert.ok(H.casos.length > 3);
   no(H, { tipo: "abasto", calle: soho.calles[0].id }, /ya está investigada/); no(H, { tipo: "abasto", calle: "x" }, /Elige una calle/);
@@ -118,14 +118,14 @@ test("aplicar no cambia la partida recibida, ignora acciones repetidas y sobrevi
   assert.deepEqual(hacer(JSON.parse(antes), { tipo: "caso", id: "m1" }), H);
 });
 
-test("final: se gana con la fuente cerrada, cinco quesitos y dos partes buenos", () => {
+test("final: se gana con la fuente cerrada, cinco bombas y dos partes buenos", () => {
   let G = hacer(preparada({ fuente: "poland" }, 5), { tipo: "clausurar", fuente: "poland" });
   let dias = 0; while (G.fase !== "fin") { G = hacer(G, "terminarDia"); dias++; if (G.fase === "parte") G = aAcciones(hacer(G, "continuar")); }
   const v = M.vista(G);
   assert.ok(v.fin.gana && dias >= 2 && dias <= 5, `${dias} días`);
   assert.equal(v.fin.fuente, "poland"); assert.equal(v.fin.casos.length, v.muertes); assert.match(Pantallas.finHTML(v, soho), /Habéis parado/);
   no(G, { tipo: "continuar" }, /no se puede/);
-  // Sin los cinco quesitos no se gana aunque la fuente esté cerrada.
+  // Sin las cinco bombas no se gana aunque la fuente esté cerrada.
   let H = hacer(preparada({ fuente: "poland" }, 4), { tipo: "clausurar", fuente: "poland" });
   while (H.fase !== "fin") { H = hacer(H, "terminarDia"); if (H.fase === "parte") H = aAcciones(hacer(H, "continuar")); }
   assert.ok(!H.fin.gana && H.fin.motivo === "tiempo");

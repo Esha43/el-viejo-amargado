@@ -32,7 +32,7 @@ export function jugar(semilla, { acierto = 0.65, certeza = 0.6, fuente, nivel = 
   const hacer = (a) => { G = motor.aplicar(G, a); v = motor.vista(G); if (++pasos > 2000) throw new Error("partida sin fin"); };
   while (v.fase !== "fin") {
     if (v.fase === "categoria") {
-      const faltan = CATEGORIAS.filter((c) => !v.progreso[c].quesito).sort((a, b) => v.progreso[b].aciertos - v.progreso[a].aciertos);
+      const faltan = CATEGORIAS.filter((c) => !v.progreso[c].bomba).sort((a, b) => v.progreso[b].aciertos - v.progreso[a].aciertos);
       hacer({ tipo: "elegirCategoria", categoria: faltan[0] ?? CATEGORIAS[Math.floor(R() * 5)] });
     } else if (v.fase === "pregunta") {
       const bien = G.pregunta.orden.indexOf(0);
@@ -48,12 +48,12 @@ export function jugar(semilla, { acierto = 0.65, certeza = 0.6, fuente, nivel = 
     const ultima = Math.max(0, ...Object.values(v.clausuradas)), h = v.historial;
     const buscando = !ultima || (v.dia - ultima >= 2 && h.at(-1).enfermos >= h.at(-2).enfermos);
     if (v.acciones > 0 && buscando) {
-      if (v.quesitos >= P.quesitosJunta && s[j] > certeza) {
+      if (v.bombas >= P.bombasJunta && s[j] > certeza) {
         if (v.dinero < c.clausura) return { tipo: "terminarDia" };
         if (F[j] !== G.secreto.fuente) errores++;
         return { tipo: "clausurar", fuente: F[j] };
       }
-      const ahorra = s[j] > certeza - 0.15 && v.quesitos >= 2;
+      const ahorra = s[j] > certeza - 0.15 && v.bombas >= 2;
       if (!ahorra || v.dinero >= c.clausura + 2) {
         const n = {}; for (const x of v.casos) { const k = calleDe.get(x.domicilio); if (!(k in v.abasto)) n[k] = (n[k] ?? 0) + 1; }
         const calle = Object.keys(n).sort((a, b) => n[b] - n[a])[0];

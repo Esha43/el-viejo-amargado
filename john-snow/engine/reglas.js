@@ -7,7 +7,7 @@ export const LIMITE_MUERTES = { facil: 80, normal: 70, dificil: 60 };
 export const REGLAS = {
   rondasMax: 16, preguntasPorRonda: 2, accionesPorRonda: 3, dineroInicial: 8, premio: 3,
   coste: { caso: 2, abasto: 3, higiene: 4, asistencia: 4, agua: 5, clausura: 12, recargoClausura: 3 },
-  aciertosHito: 2, quesitosJunta: 3, quesitosVictoria: 5, nivelesMax: 3, umbralActivos: 90, boletinesControl: 2, umbralControl: 12,
+  aciertosHito: 2, bombasJunta: 3, bombasVictoria: 5, nivelesMax: 3, umbralActivos: 90, boletinesControl: 2, umbralControl: 12,
 };
 
 /** Epidemia. Las cifras son ficticias y están elegidas para que el juego sea equilibrado, no para imitar el cólera real. */

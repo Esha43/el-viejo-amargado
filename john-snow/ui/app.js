@@ -3,6 +3,8 @@ import { Tablero } from "./tablero.js";
 import { fichaHTML } from "./fichas.js";
 import * as P from "./pantallas.js";
 import { corchoHTML, tenderHilos, pistas } from "./corcho.js";
+import { vitrinaHTML } from "./bombas.js";
+import { sonar, empezarMusica, pararMusica, alternarSonido, hayaSonido } from "./sonido.js";
 import { crearMotor, Prohibido, VERSION } from "../engine/partida.js";
 
 const $ = (s) => document.querySelector(s);
@@ -15,7 +17,7 @@ async function empezar() {
   const [soho, preguntas, base] = await Promise.all([traer("data/soho.json").then((r) => r.json()), traer("data/preguntas.json").then((r) => r.json()), traer("data/soho-base.svg").then((r) => r.text())]);
   const motor = crearMotor({ soho, preguntas }), carta = $("#carta");
   // `encima` es una pantalla que no depende de la fase: inicio, escena, corcho, clausura, historia o plano. `paso` es la casa de la escena.
-  let G = null, v = null, sel = null, encima = "inicio", cuenta = 0, paso = 0, antes = null;
+  let G = null, v = null, sel = null, encima = "inicio", cuenta = 0, paso = 0, antes = null, marcador = "";
   const VACIA = { casos: [], abasto: {}, clausuradas: {}, cartas: [] };
   const tablero = new Tablero({ caja: $("#plano"), soho, base, alElegir: (s) => { sel = s; pintarHoja(); $("#ficha").scrollTop = 0; } });
 
@@ -34,6 +36,10 @@ async function empezar() {
     // Con el reloj en marcha no se abre: volver a la pregunta lo pondría otra vez a 60.
     $("#abrir-corcho").hidden = !jugando || v.fase === "pregunta"; $("#abrir-corcho").textContent = jugando ? `Corcho (${pistas(v)})` : "";
     $("#hoja").classList.toggle("gastando", Boolean(jugando && (v.fase === "acciones" || encima === "plano")));
+    const vitrina = $("#vitrina"), ganada = jugando && v.fase === "respuesta" && v.pregunta.prueba && v.pregunta.acierto ? v.pregunta.categoria : null;
+    vitrina.hidden = !jugando; $("#mesa").classList.toggle("con-vitrina", Boolean(jugando));
+    const piezas = jugando ? vitrinaHTML(v, ganada) : "";
+    if (piezas !== marcador) vitrina.innerHTML = marcador = piezas; // solo si cambia, para no repetir la animación
     $("#estado").innerHTML = jugando ? P.estadoHTML(v) : "";
     $("#ficha").innerHTML = fichaHTML(sel, jugando ? enPlano() : VACIA, soho);
     const caja = $("#acciones"), foco = caja.contains(document.activeElement) ? [...caja.children].indexOf(document.activeElement) : -1;
@@ -42,8 +48,24 @@ async function empezar() {
     if (foco >= 0) (caja.children[foco]?.disabled ? caja.querySelector("button:not(:disabled)") : caja.children[foco])?.focus();
   }
 
+  function pintarSonido() {
+    const si = hayaSonido(), b = $("#sonido");
+    b.setAttribute("aria-pressed", si); b.title = si ? "Silenciar" : "Activar el sonido";
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.500v5h4l5 4v-13l-5 4Z${si ? "M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" : "M16 9.500l5 5M21 9.500l-5 5"}"/></svg>`;
+  }
+  /** Lo que se oye tras una jugada. */
+  function ambientar(accion) {
+    if (accion.tipo === "responder") v.pregunta.acierto ? sonar(v.pregunta.prueba ? "bomba" : "acierto") : sonar(accion.opcion === null ? "timbre" : "fallo");
+    else if (accion.tipo === "caso") { sonar("dados"); sonar("caso", 0.5); }
+    else if (accion.tipo === "medida") sonar(accion.cual);
+    else if (v.fase === "fin") sonar(v.fin.gana ? "victoria" : "derrota");
+    else if (accion.tipo === "terminarDia") { sonar("dados"); sonar("parte", 0.45); }
+    else if (["abasto", "clausurar"].includes(accion.tipo)) sonar(accion.tipo);
+  }
+
   function pintarCarta() {
     clearInterval(cuenta);
+    if (!encima && v.fase === "pregunta") empezarMusica(); else pararMusica();
     const html = encima === "inicio" ? inicio() : encima === "corcho" ? corchoHTML(v, soho) : encima === "escena" ? P.escenaHTML(v, soho, paso) : encima === "clausura" ? P.clausuraHTML(v, fuenteElegida()) : encima === "historia" ? P.historiaHTML() : encima === "plano" ? ""
       : { categoria: () => P.categoriaHTML(v), pregunta: () => P.preguntaHTML(v), respuesta: () => P.conCarta(P.preguntaHTML(v), v, soho), acciones: () => "", parte: () => P.parteHTML(v), fin: () => P.finHTML(v, soho) }[v.fase]();
     carta.classList.toggle("corcho", encima === "corcho"); carta.hidden = !html; carta.innerHTML = html; carta.scrollTop = 0;
@@ -53,10 +75,11 @@ async function empezar() {
   }
   function inicio() { const g = leer(), a = g && motor.vista(g); return P.inicioHTML(a && !a.fin ? a : null, a ?? {}); }
   function contar() {
-    const fin = Date.now() + SEGUNDOS * 1000, reloj = $("#reloj");
+    const fin = Date.now() + SEGUNDOS * 1000, reloj = $("#reloj"); let ultimo = SEGUNDOS;
     const paso = () => {
       const s = Math.max(0, (fin - Date.now()) / 1000);
       P.ponerReloj(reloj, s, SEGUNDOS);
+      if (Math.ceil(s) !== ultimo) { ultimo = Math.ceil(s); if (s) { sonar(ultimo % 2 ? "tic" : "tac"); if (s <= 10) sonar(ultimo % 2 ? "tac" : "tic", 0.5); } }
       if (!s) jugar({ tipo: "responder", opcion: null });
     };
     cuenta = setInterval(paso, 100); paso();
@@ -65,7 +88,7 @@ async function empezar() {
   function pintar() { tablero.pintar(encima === "inicio" ? VACIA : enPlano()); pintarHoja(); pintarCarta(); }
   function jugar(accion) {
     try { G = motor.aplicar(G, { ...accion, id: crypto.randomUUID?.() ?? String(Math.random()) }); } catch (e) { if (!(e instanceof Prohibido)) throw e; $("#ficha").insertAdjacentHTML("afterbegin", '<div class="aviso"></div>'); $("#ficha .aviso").textContent = e.message; return; }
-    v = motor.vista(G); encima = ["caso", "abasto", "medida", "clausurar"].includes(accion.tipo) ? "escena" : null; paso = 0; guardar(G); pintar();
+    v = motor.vista(G); encima = ["caso", "abasto", "medida", "clausurar"].includes(accion.tipo) ? "escena" : null; paso = 0; guardar(G); pintar(); ambientar(accion);
     if (accion.tipo === "caso") tablero.elegir({ tipo: "casa", id: v.ultimo.casas[0] }, true);
     if (v.fase === "fin") tablero.elegir({ tipo: "fuente", id: v.fin.fuente });
   }
@@ -82,6 +105,7 @@ async function empezar() {
       if (v.ultimo.tipo === "caso" && ++paso < v.ultimo.casas.length) { tablero.elegir({ tipo: "casa", id: v.ultimo.casas[paso] }, true); return pintarCarta(); }
       encima = null; pintar(); $("#acciones button:not(:disabled)")?.focus({ preventScroll: true });
     },
+    sonido: () => { alternarSonido(); pintarSonido(); if (hayaSonido() && v && !encima && v.fase === "pregunta") empezarMusica(); },
     corcho: () => { if (encima === "corcho") return pedir.cerrarCorcho(); antes = encima; encima = "corcho"; pintarCarta(); },
     cerrarCorcho: () => { encima = antes; pintar(); },
     verFuente: (b) => { const id = b.dataset.fuente; pedir.cerrarCorcho(); tablero.elegir({ tipo: "fuente", id }, true); },
@@ -100,7 +124,9 @@ async function empezar() {
     if (e.key === "Escape" && encima === "clausura") pedir.cerrarCarta();
   });
   addEventListener("resize", () => encima === "corcho" && tenderHilos(carta));
-  pintar();
+  // Al cambiar de pestaña o apagar la pantalla, la música se calla.
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pararMusica(); else if (v && !encima && v.fase === "pregunta") empezarMusica(); });
+  pintarSonido(); pintar();
 }
 
 empezar().catch((e) => { console.error(e); $("#ficha").innerHTML = "<h2>No se ha podido cargar el juego</h2><p>Comprueba la conexión y vuelve a abrir la página.</p>"; });

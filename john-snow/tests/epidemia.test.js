@@ -80,7 +80,7 @@ test("azar: todas las fuentes salen elegidas con frecuencia parecida", () => {
 });
 
 test("vista: tras clausurar se ve de dónde bebe ahora la calle, sin decir si se acertó", () => {
-  let G = M.crear({ semilla: 5 }); G.fase = "acciones"; G.dinero = 99; for (const c of ["historia", "quimica", "ciencias"]) G.progreso[c].quesito = true;
+  let G = M.crear({ semilla: 5 }); G.fase = "acciones"; G.dinero = 99; for (const c of ["historia", "quimica", "ciencias"]) G.progreso[c].bomba = true;
   const calle = soho.calles[0].id; G = M.aplicar(G, { tipo: "abasto", calle });
   assert.deepEqual(M.vista(G).abastoHoy, {});
   const suya = G.abasto[calle][0].fuente; G = M.aplicar(G, { tipo: "clausurar", fuente: suya });
