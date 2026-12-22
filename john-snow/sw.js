@@ -1,8 +1,8 @@
 // Guarda el juego entero para abrirlo sin internet.
 // Siempre se juega con una versión completa: la nueva se descarga aparte y espera a que alguien pulse «Actualizar».
 // Las dos líneas siguientes las escribe `npm run version`.
-const VERSION = "b5363f0d48";
-const ARCHIVOS = ["index.html","movil.html","manifest.json","css/fuentes.css","css/movil.css","css/tema.css","data/preguntas.json","data/soho-base.svg","data/soho.json","engine/archivos.js","engine/azar.js","engine/epidemia.js","engine/equipos.js","engine/partida.js","engine/preguntas.js","engine/reglas.js","fonts/fell-sc.woff2","fonts/fell.woff2","fonts/standard-cursiva.woff2","fonts/standard-negrita.woff2","fonts/standard.woff2","img/icono-192.png","img/icono-512.png","net/peerjs.min.js","net/qrcode.js","net/red.js","net/sala.js","ui/app.js","ui/bombas.js","ui/camara.js","ui/corcho.js","ui/equipos.js","ui/estampas.js","ui/fichas.js","ui/mando.js","ui/movil.js","ui/pantallas.js","ui/sala.js","ui/sonido.js","ui/tablero.js","ui/version.js"];
+const VERSION = "b53ccd8010";
+const ARCHIVOS = ["index.html","movil.html","manifest.json","css/fuentes.css","css/movil.css","css/tema.css","data/preguntas.json","data/soho-base.svg","data/soho.json","engine/archivos.js","engine/azar.js","engine/epidemia.js","engine/equipos.js","engine/partida.js","engine/preguntas.js","engine/reglas.js","fonts/fell-sc.woff2","fonts/fell.woff2","fonts/standard-cursiva.woff2","fonts/standard-negrita.woff2","fonts/standard.woff2","img/icono-192.png","img/icono-512.png","net/peerjs.min.js","net/qrcode.js","net/red.js","net/sala.js","ui/app.js","ui/bombas.js","ui/camara.js","ui/corcho.js","ui/equipos.js","ui/estampas.js","ui/fichas.js","ui/guion.js","ui/mando.js","ui/movil.js","ui/pantallas.js","ui/sala.js","ui/sonido.js","ui/tablero.js","ui/version.js","ui/voz.js"];
 const CACHE = `john-snow-${VERSION}`;
 
 self.addEventListener("install", (e) => {
