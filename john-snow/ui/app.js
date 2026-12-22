@@ -131,7 +131,7 @@ async function empezar() {
     if (!encima && v.fase === "pregunta") empezarMusica(); else pararMusica();
     const html = encima === "inicio" ? inicio() : encima === "corcho" ? corchoHTML(v, soho) : encima === "sala" ? panelSala() : encima === "equipos" ? equiposHTML({ equipos: Q.recientes(D), elegido: Q.equipoDe(D, ficha.equipo), banco, borrar: ficha.borrar, aviso: ficha.aviso ?? (guardaBien ? null : { mal: true, texto: "Este navegador no deja guardar. Al cerrar la página se perderán los equipos: guardadlos en un archivo." }) }) : encima === "preguntas" ? preguntasHTML({ banco, propias: propias.length, aviso: ficha.aviso }) : encima === "escena" ? P.escenaHTML(v, soho, paso) : encima === "clausura" ? P.clausuraHTML(v, fuenteElegida()) : encima === "historia" ? P.historiaHTML() : encima === "plano" ? ""
       : { categoria: () => P.categoriaHTML(v), nivel: () => P.nivelHTML(v), pregunta: () => P.preguntaHTML(v), respuesta: () => P.conCarta(P.preguntaHTML(v), v, soho), acciones: () => "", parte: () => P.parteHTML(v), fin: () => P.finHTML(v, soho, Q.estadisticas(Q.equipoDe(D, donde.equipo), banco)) }[v.fase]();
-    carta.classList.toggle("corcho", encima === "corcho"); carta.hidden = !html; carta.innerHTML = html; carta.scrollTop = 0;
+    carta.classList.toggle("corcho", encima === "corcho"); carta.classList.toggle("con-estampa", ["escena", "clausura"].includes(encima)); carta.hidden = !html; carta.innerHTML = html; carta.scrollTop = 0;
     // En pantallas estrechas la carta tapa el botón de salir de la hoja, así que lleva el suyo.
     if (html && !encima && v.fase !== "fin") carta.insertAdjacentHTML("beforeend", '<p class="solo-estrecha"><button type="button" class="leve" data-hacer="salir">Salir de la partida</button></p>');
     if (html) carta.focus({ preventScroll: true });
@@ -336,4 +336,4 @@ async function empezar() {
   pintar();
 }
 
-empezar().catch((e) => { console.error(e); $("#ficha").innerHTML = "<h2>No se ha podido cargar el juego</h2><p>Comprueba la conexión y vuelve a abrir la página.</p>"; });
+empezar().catch((e) => { console.error(e); $("#ficha").innerHTML = "<h2>No se ha podido cargar el juego</h2><p>Comprueba la conexión y vuelve a abrir la página.</p><p class=\"tenue\"></p>"; $("#ficha .tenue").textContent = e.message; });

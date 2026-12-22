@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { calcular, cabecera } from "../herramientas/version.js";
+import { calcular, cabecera, huella } from "../herramientas/version.js";
 import { masCercana } from "../ui/mando.js";
 
 const leer = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
@@ -36,4 +36,10 @@ test("las flechas van a lo que está más cerca en esa dirección", () => {
   assert.equal(masCercana(lista[3], lista, [0, -1]), 1);
   assert.equal(masCercana(lista[0], lista, [-1, 0]), -1);
   assert.equal(masCercana(lista[4], lista, [-1, 0]), 2);
+});
+
+test("la copia para teles antiguas está al día y no lleva nada que no entiendan", () => {
+  for (const f of ["app.js", "movil.js", "tema.css", "movil.css", "fuentes.css"]) assert.ok(leer(`antiguo/${f}`).startsWith(`/* ${huella()} `), `${f}: npm run version`);
+  for (const f of ["app.js", "movil.js", "peerjs.min.js"]) assert.doesNotMatch(leer(`antiguo/${f}`), /\?\?=|[\w)\]]\?\.[a-zA-Z_$([]/, f);
+  for (const f of ["tema.css", "movil.css"]) assert.doesNotMatch(leer(`antiguo/${f}`), /[^n]max\(|[^-]\bmin\(|:has\(|:is\(|focus-visible|[{; ]inset:/, f);
 });

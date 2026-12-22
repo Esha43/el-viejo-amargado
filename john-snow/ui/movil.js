@@ -165,9 +165,9 @@ document.addEventListener("keydown", (e) => { if (e.key !== "Enter" || e.target.
 const despierta = () => { if (document.hidden) return; navigator.wakeLock?.request("screen").catch(() => {}); red?.comprobar(); };
 document.addEventListener("visibilitychange", despierta); despierta();
 
-try {
+(async () => {
   soho = await (await fetch("data/soho.json")).json();
   const d = leer();
   if (d.dentro && d.nombre && (!deEnlace || deEnlace === d.codigo)) conectar(d.codigo, d.nombre); else entrada();
-} catch (e) { console.error(e); $("#hoja-movil").innerHTML = "<h2>No se ha podido abrir</h2><p>Comprueba la conexión y vuelve a cargar la página.</p>"; }
+})().catch((e) => { console.error(e); $("#hoja-movil").innerHTML = "<h2>No se ha podido abrir</h2><p>Comprueba la conexión y vuelve a cargar la página.</p>"; });
 ponerAlDia();
