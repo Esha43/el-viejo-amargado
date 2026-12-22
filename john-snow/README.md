@@ -8,7 +8,19 @@ Juego de mesa cooperativo sobre el brote de cólera del Soho de Londres en 1854.
 - `net/`: la sala de móviles. `sala.js` es solo lógica (portavoz, votos, qué puede pedir cada móvil) y se prueba sin red. `red.js` es la conexión, con PeerJS. `peerjs.min.js` (PeerJS 1.5.4) y `qrcode.js` (qrcode-generator 2.0.4) son bibliotecas de terceros con licencia MIT.
 - `herramientas/`: `simular.js` juega partidas automáticas para comprobar el equilibrio; `construir_mapa.py` genera el plano.
 
-`npm test` pasa las pruebas. `node herramientas/simular.js 300` tarda unos dos minutos.
+`npm test` pasa las pruebas en unos veinte segundos. Entre ellas hay partidas jugadas al azar (`tests/azar.test.js`), que buscan estados imposibles, y un control del equilibrio (`tests/equilibrio.test.js`).
+
+## Equilibrio
+
+`node herramientas/simular.js 500` juega 500 partidas de cada caso, repartidas entre los núcleos, en alrededor de un minuto. El equipo automático solo mira lo que vería un equipo de verdad. Con los números actuales gana:
+
+- Según lo que acierta, en Normal: con el 50 % de aciertos, el 26 %; con el 65 %, alrededor del 64 %; con el 80 %, el 80 %.
+- Según la dificultad, con el 65 % de aciertos: Fácil 79 %, Normal 64 %, Difícil 46 %.
+- Según la fuente contaminada: entre el 60 y el 70 %.
+- Una mejora de higiene, asistencia o agua comprada pronto sube las victorias unos 8 puntos. Tres seguidas no ayudan, porque retrasan la investigación.
+- Clausurar a ojo, sin investigar, baja las victorias a cerca del 45 %.
+
+Son partidas simuladas. Un grupo de personas puede ir mejor o peor. Para cambiar la dificultad general, lo más directo es `porAgua` y la tabla `DIFICULTADES` de `engine/reglas.js`.
 
 ## Jugar con móviles
 

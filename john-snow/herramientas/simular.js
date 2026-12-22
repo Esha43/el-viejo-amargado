@@ -1,6 +1,8 @@
 // Juega muchas partidas con el motor real para comprobar el equilibrio: node herramientas/simular.js [partidas]
 // El equipo automático solo mira la vista pública. Acierta cada pregunta con la probabilidad indicada.
 import fs from "node:fs";
+import os from "node:os";
+import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { crearMotor } from "../engine/partida.js";
 import { REGLAS as P, CATEGORIAS } from "../engine/reglas.js";
 import { reparto } from "../engine/epidemia.js";
@@ -26,7 +28,7 @@ function sospechas(v) {
   return e.map((x) => x / t);
 }
 
-export function jugar(semilla, { acierto = 0.65, certeza = 0.6, fuente, nivel = "adulto", dificultad = "normal" } = {}) {
+export function jugar(semilla, { acierto = 0.65, certeza = 0.6, fuente, nivel = "adulto", dificultad = "normal", primero = [] } = {}) {
   const R = azar({ azar: semilla * 31 + 7 });
   let G = motor.crear({ semilla, fuente, nivel, dificultad }), v = motor.vista(G), pasos = 0, errores = 0;
   const hacer = (a) => { G = motor.aplicar(G, a); v = motor.vista(G); if (++pasos > 2000) throw new Error("partida sin fin"); };
@@ -40,10 +42,13 @@ export function jugar(semilla, { acierto = 0.65, certeza = 0.6, fuente, nivel = 
     } else if (v.fase !== "acciones") hacer({ tipo: "continuar" });
     else hacer(gastar());
   }
-  return { gana: v.fin.gana, motivo: v.fin.motivo, dias: v.dia, muertes: v.muertes, errores, historial: v.historial, clausura: v.clausuradas[v.fin.fuente] ?? null, preguntas: v.respondidas };
+  return { gana: v.fin.gana, motivo: v.fin.motivo, dias: v.dia, muertes: v.muertes, errores, historial: v.historial, clausura: v.clausuradas[v.fin.fuente] ?? null, preguntas: v.respondidas, bombas: v.bombas };
 
   function gastar() {
     const s = sospechas(v), j = s.indexOf(Math.max(...s)), c = v.costes;
+    // `primero`: mejoras que compra nada más poder, en ese orden, antes de investigar.
+    const plan = primero.find((m, i) => v.niveles[m] < primero.slice(0, i + 1).filter((x) => x === m).length);
+    if (plan && v.acciones > 0 && v.dinero >= c[plan]) return { tipo: "medida", cual: plan };
     // Con una fuente cerrada, espera dos partes antes de desconfiar: si los enfermos no bajan, vuelve a buscar.
     const ultima = Math.max(0, ...Object.values(v.clausuradas)), h = v.historial;
     const buscando = !ultima || (v.dia - ultima >= 2 && h.at(-1).enfermos >= h.at(-2).enfermos);
@@ -72,10 +77,19 @@ export function tanda(n, opciones = {}, desde = 1) {
   return { gana: pc((x) => x.gana), muertes: pc((x) => x.motivo === "muertes"), descontrol: pc((x) => x.motivo === "descontrol"), tiempo: pc((x) => x.motivo === "tiempo"), dias: media("dias"), preguntas: media("preguntas"), cierre: +(suma(r.map((x) => x.clausura ?? 0)) / Math.max(1, r.filter((x) => x.clausura).length)).toFixed(1), fallecidos: media("muertes"), conError: pc((x) => x.errores > 0) };
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) {
-  const n = +(process.argv[2] ?? 300), ver = (t, o) => console.log(t.padEnd(24), JSON.stringify(tanda(n, o)));
-  for (const a of [0.5, 0.6, 0.65, 0.7, 0.8, 0.9]) ver(`acierto ${a}`, { acierto: a });
-  for (const d of ["facil", "dificil"]) ver(`0.65 ${d}`, { dificultad: d });
-  ver("cierra con prisa 0.65", { certeza: 0.35 });
-  for (const f of soho.fuentes) ver(f.id, { fuente: f.id });
+/** Reparte los casos entre los núcleos del ordenador y los escribe en orden. */
+async function informe(n) {
+  const casos = [
+    ...[0.5, 0.6, 0.65, 0.7, 0.8, 0.9].map((a) => [`aciertan ${100 * a} %`, { acierto: a }]), ...["facil", "dificil"].map((d) => [`65 %, ${d}`, { dificultad: d }]),
+    ["65 %, cierra con prisa", { certeza: 0.35 }], ["65 %, muy prudente", { certeza: 0.8 }], ...F.map((f) => [f, { fuente: f }]),
+  ];
+  const hechos = [], hilos = Math.min(os.availableParallelism(), casos.length); let toca = 0, dicho = 0;
+  await Promise.all(Array.from({ length: hilos }, () => new Promise((bien, mal) => {
+    const w = new Worker(new URL(import.meta.url)), dar = () => (toca < casos.length ? w.postMessage([toca, n, casos[toca++][1]]) : (w.terminate(), bien()));
+    w.on("message", ([i, r]) => { hechos[i] = r; while (hechos[dicho]) console.log(casos[dicho][0].padEnd(24), JSON.stringify(hechos[dicho++])); dar(); }); w.on("error", mal); dar();
+  })));
 }
+if (!isMainThread && !workerData) {
+  globalThis.structuredClone = (x) => x; // el simulador no reutiliza la partida anterior, y sin copias va el doble de rápido
+  parentPort.on("message", ([i, n, opciones]) => parentPort.postMessage([i, tanda(n, opciones)]));
+} else if (process.argv[1] === new URL(import.meta.url).pathname) await informe(+(process.argv[2] ?? 300));

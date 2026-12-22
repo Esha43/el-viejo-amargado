@@ -101,7 +101,7 @@ function jugar() {
 }
 
 function acciones(v) {
-  const falta = (coste) => (v.acciones < 1 ? "sin acciones" : v.dinero < coste ? `faltan ${coste - v.dinero} £` : ""), c = v.costes;
+  const falta = (coste) => (v.acciones < 1 ? "sin acciones" : v.dinero < coste ? `${coste - v.dinero === 1 ? "falta" : "faltan"} ${coste - v.dinero} £` : ""), c = v.costes;
   const calleDe = new Map(soho.domicilios.map((d) => [d.id, d.calle])), muertes = (id) => v.casos.filter((x) => calleDe.get(x.domicilio) === id).length;
   if (sub?.que === "calle") {
     const l = soho.calles.filter((x) => !(x.id in v.abasto)).map((x) => [x, muertes(x.id)]).sort((a, b) => b[1] - a[1] || a[0].nombre.localeCompare(b[0].nombre, "es"));

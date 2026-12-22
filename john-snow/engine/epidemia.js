@@ -6,7 +6,7 @@
 // Quien se contagia hoy enferma mañana. Quien va a morir lo hace cuatro días después de enfermar.
 // Todo lo que hay en `G.secreto` lo sabe solo el motor. Nunca sale en la vista pública hasta el final.
 import { azar, uno, gauss, pesado, dosDados } from "./azar.js";
-import { EPIDEMIA as E, SUCESOS } from "./reglas.js";
+import { EPIDEMIA as E, SUCESOS, DIFICULTADES } from "./reglas.js";
 
 const NOMBRES = { ella: ["Mary", "Ann", "Sarah", "Ellen", "Jane", "Emma", "Harriet", "Eliza", "Alice", "Martha"], el: ["Thomas", "William", "James", "George", "Henry", "Peter", "John", "Joseph", "Samuel", "Edward"] };
 const APELLIDOS = ["Baker", "Turner", "Hale", "Morris", "Webb", "Pratt", "Giles", "Cole", "Finch", "Marsh", "Lamb", "Doyle", "Reed", "Stone", "Ellis", "Hobbs", "Clarke", "Dunn", "Frost", "Page"];
@@ -37,7 +37,7 @@ const vecinos = (soho) => normal(soho.calles.map((c) => c.poblacion));
 
 export function sembrar(G, soho, fuente) {
   const R = azar(G), n = soho.fuentes.length, vacio = soho.calles.map(() => 0);
-  const capacidad = soho.fuentes.map(() => Math.exp(E.capacidadRuido * gauss(R)));
+  const capacidad = soho.fuentes.map((x) => (E.capacidad[x.id] ?? 1) * Math.exp(E.capacidadRuido * gauss(R)));
   const pesos = soho.calles.map((c) => {
     const p = c.dist.map((d, j) => capacidad[j] * Math.exp(-d / E.delta + E.gustoRuido * gauss(R)));
     if (R() < E.caprichosas) {
@@ -86,15 +86,16 @@ function fallecer(G, soho, R, donde) {
 
 /** Pasa un día. Devuelve lo que se anuncia en el parte. */
 export function avanzar(G, soho) {
-  const R = azar(G), S = G.secreto, dados = dosDados(R), [factor, suceso] = SUCESOS[dados[0] + dados[1]], antes = G.enfermos, muertesAntes = G.muertes;
+  const R = azar(G), S = G.secreto, dados = dosDados(R), [delDado, suceso] = SUCESOS[dados[0] + dados[1]], factor = delDado * DIFICULTADES[G.dificultad].contagio, antes = G.enfermos, muertesAntes = G.muertes;
   const cerrada = S.fuente in G.clausuradas, exposicion = cerrada ? S.guardada * E.aguaGuardada : usuarios(G, soho) / S.usuarios0;
   S.guardada = exposicion;
   const agua = E.porAgua * exposicion ** E.expExposicion * E.agua ** G.niveles.agua * factor, casa = E.porCasa * E.higiene ** G.niveles.higiene * factor;
   const donde = focos(G, soho), fondo = vecinos(soho);
-  const nuevos = fondo.map((b, i) => {
-    const libres = Math.max(0, 1 - S.contagiados[i] / (E.poblacion * b));
-    return libres * (agua * antes * donde[i] + casa * (0.8 * S.enfermos[i] + 0.2 * antes * b));
-  });
+  // El total de contagios por agua depende de cuántos quedan por contagiar en el barrio, y las calles solo se lo reparten.
+  // Así, una fuente que abastece a pocas calles da una epidemia igual de grave que las demás.
+  const libres = fondo.map((b, i) => Math.max(0, 1 - S.contagiados[i] / (E.poblacion * b))), quedan = suma(fondo.map((b, i) => b * libres[i]));
+  const porAgua = normal(donde.map((x, i) => x * libres[i])).map((x) => agua * antes * quedan * x);
+  const nuevos = fondo.map((b, i) => porAgua[i] + libres[i] * casa * (0.8 * S.enfermos[i] + 0.2 * antes * b));
   const enferman = S.incubando;
   S.incubando = nuevos;
   S.contagiados = S.contagiados.map((x, i) => x + nuevos[i]);

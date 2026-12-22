@@ -3,7 +3,7 @@
 //
 // Un día: categoria → (nivel, en el modo familiar) → pregunta → respuesta (dos veces) → acciones → parte → día siguiente, o fin.
 import { azar, uno, dosDados, barajar } from "./azar.js";
-import { REGLAS as P, CATEGORIAS, NIVELES, MODOS, MARCAS, LIMITE_MUERTES } from "./reglas.js";
+import { REGLAS as P, CATEGORIAS, NIVELES, MODOS, MARCAS, DIFICULTADES } from "./reglas.js";
 import { sembrar, avanzar, porcentajes, cuotas } from "./epidemia.js";
 import { elegirPregunta } from "./preguntas.js";
 
@@ -21,7 +21,7 @@ export function crearMotor({ soho, preguntas }) {
   const ids = new Set(soho.fuentes.map((f) => f.id)), calles = new Map(soho.calles.map((c, i) => [c.id, i]));
 
   function crear({ equipo = "", nivel = "adulto", dificultad = "normal", reloj = true, semilla = Math.floor(Math.random() * 2 ** 31), exposicion = {}, fuente } = {}) {
-    exigir(MODOS.includes(nivel), "Elige un nivel de preguntas."); exigir(Object.hasOwn(LIMITE_MUERTES, dificultad), "Elige una dificultad.");
+    exigir(MODOS.includes(nivel), "Elige un nivel de preguntas."); exigir(Object.hasOwn(DIFICULTADES, dificultad), "Elige una dificultad.");
     const G = {
       version: VERSION, azar: semilla | 0, equipo: String(equipo).trim().slice(0, 24) || "Sin nombre", nivel, dificultad, reloj, exposicion, hechas: [],
       fase: "categoria", ronda: 1, turno: 1, dinero: P.dineroInicial, acciones: P.accionesPorRonda,
@@ -39,7 +39,7 @@ export function crearMotor({ soho, preguntas }) {
   const costeClausura = (G) => P.coste.clausura + P.coste.recargoClausura * Object.keys(G.clausuradas).length;
   const pagar = (G, coste) => {
     exigir(G.acciones > 0, "Ya no quedan acciones hoy.");
-    exigir(G.dinero >= coste, `Faltan ${coste - G.dinero} £.`);
+    exigir(G.dinero >= coste, `${coste - G.dinero === 1 ? "Falta" : "Faltan"} ${coste - G.dinero} £.`);
     G.dinero -= coste; G.acciones--;
   };
 
@@ -126,8 +126,8 @@ export function crearMotor({ soho, preguntas }) {
       G.parte = { dia: G.ronda, ...parte }; G.historial.push({ muertes: G.muertes, enfermos: G.enfermos });
       G.control = cerrada && (parte.baja || G.enfermos <= P.umbralControl) ? G.control + 1 : 0;
       G.fase = "parte";
-      const fin = G.muertes >= LIMITE_MUERTES[G.dificultad] ? "muertes" : G.enfermos >= P.umbralActivos ? "descontrol"
-        : cerrada && bombas(G) >= P.bombasVictoria && G.control >= P.boletinesControl ? "victoria" : G.ronda >= P.rondasMax ? "tiempo" : null;
+      const fin = G.muertes >= DIFICULTADES[G.dificultad].muertes ? "muertes" : G.enfermos >= P.umbralActivos ? "descontrol"
+        : cerrada && bombas(G) >= P.bombasVictoria && G.control >= P.boletinesControl ? "victoria" : G.ronda >= DIFICULTADES[G.dificultad].dias ? "tiempo" : null;
       if (fin) { G.fase = "fin"; G.fin = { gana: fin === "victoria", motivo: fin }; }
     },
   };
@@ -162,8 +162,8 @@ export function crearMotor({ soho, preguntas }) {
   function vista(G) {
     const q = G.pregunta, p = q && preguntas.find((x) => x.id === q.id), fin = G.fase === "fin";
     return structuredClone({
-      equipo: G.equipo, nivel: G.nivel, dificultad: G.dificultad, reloj: G.reloj, fase: G.fase, dia: G.ronda, dias: P.rondasMax, turno: G.turno, turnos: P.preguntasPorRonda,
-      dinero: G.dinero, acciones: G.acciones, muertes: G.muertes, limiteMuertes: LIMITE_MUERTES[G.dificultad], enfermos: Math.round(G.enfermos), limiteEnfermos: P.umbralActivos,
+      equipo: G.equipo, nivel: G.nivel, dificultad: G.dificultad, reloj: G.reloj, fase: G.fase, dia: G.ronda, dias: DIFICULTADES[G.dificultad].dias, turno: G.turno, turnos: P.preguntasPorRonda,
+      dinero: G.dinero, acciones: G.acciones, muertes: G.muertes, limiteMuertes: DIFICULTADES[G.dificultad].muertes, enfermos: Math.round(G.enfermos), limiteEnfermos: P.umbralActivos,
       historial: G.historial.map((h) => ({ muertes: h.muertes, enfermos: Math.round(h.enfermos) })), porDescubrir: G.secreto.ocultos.length,
       casos: G.casos, abasto: G.abasto, abastoHoy: abastoHoy(G), clausuradas: G.clausuradas, niveles: G.niveles, cartas: G.cartas, cuaderno: G.cuaderno ?? {}, ultimo: G.ultimo, parte: G.parte,
       bombas: bombas(G), progreso: Object.fromEntries(CATEGORIAS.map((c) => [c, { ...G.progreso[c], prueba: tocaPrueba(G, c) }])),

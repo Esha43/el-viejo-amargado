@@ -3,7 +3,7 @@
 import { esc, corto, plural, cartaHTML, repartoHTML } from "./fichas.js";
 import * as E from "./estampas.js";
 import { COLOR, bombaSVG } from "./bombas.js";
-import { CATEGORIAS, NOMBRE_CATEGORIA, NOMBRE_NIVEL, REGLAS, EPIDEMIA } from "../engine/reglas.js";
+import { CATEGORIAS, NOMBRE_CATEGORIA, NOMBRE_NIVEL, REGLAS, EPIDEMIA, DIFICULTADES } from "../engine/reglas.js";
 
 const PUNTOS = { 1: [[0, 0]], 2: [[-9, -9], [9, 9]], 3: [[-9, -9], [0, 0], [9, 9]], 4: [[-9, -9], [9, -9], [-9, 9], [9, 9]], 5: [[-9, -9], [9, -9], [0, 0], [-9, 9], [9, 9]], 6: [[-9, -9], [9, -9], [-9, 0], [9, 0], [-9, 9], [9, 9]] };
 export const dadosHTML = (d) => `<span class="dados" role="img" aria-label="Dados: ${d[0]} y ${d[1]}">${d.map((n) => `<svg viewBox="-20 -20 40 40"><rect x="-18" y="-18" width="36" height="36" rx="6"/>${PUNTOS[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.6"/>`).join("")}</svg>`).join("")}</span>`;
@@ -36,7 +36,7 @@ export const MEDIDAS = { higiene: "Mejorar la higiene", asistencia: "Mejorar la 
 /** @param elegido {calle, fuente}: nombres de lo elegido en el plano, si sirve para una acción. */
 export function accionesHTML(v, { calle, fuente }) {
   const sinTurno = v.acciones < 1, fila = (hacer, que, texto, coste, impide, extra = "") => {
-    const no = impide || (sinTurno ? "sin acciones" : v.dinero < coste ? `faltan ${coste - v.dinero} £` : "");
+    const no = impide || (sinTurno ? "sin acciones" : v.dinero < coste ? `${coste - v.dinero === 1 ? "falta" : "faltan"} ${coste - v.dinero} £` : "");
     return boton(hacer, `${E.icono(que)}<span>${texto}</span><span>${no || `${coste} £`}</span>`, `${extra}${no ? " disabled" : ""}`);
   };
   return `<p><b>${v.acciones ? `Podéis hacer ${plural(v.acciones, "acción", "acciones")} más hoy.` : "No quedan acciones hoy."}</b></p>
@@ -87,7 +87,7 @@ export function nuevaHTML(equipos, { tele = null, segunda = false } = {}) {
   const u = equipos[0] ?? {}, n = u.nivel ?? "adulto", d = u.dificultad ?? "normal", datos = (e) => esc(JSON.stringify([e.nivel, e.dificultad, e.reloj]));
   return `<form id="nueva">${equipos.length ? `<fieldset class="chips"><legend>Equipo</legend>${equipos.slice(0, 6).map((e, i) => `<label><input type="radio" name="idEquipo" value="${esc(e.id)}" data-config="${datos(e)}"${i ? "" : " checked"}><span>${esc(e.nombre)}</span></label>`).join("")}${opcion("idEquipo", "", "Otro equipo", false)}<input class="otro" name="equipo" maxlength="24" autocomplete="off" aria-label="Nombre del equipo nuevo" placeholder="Nombre"></fieldset>` : '<label class="campo">Nombre del equipo<input name="equipo" maxlength="24" autocomplete="off"></label>'}
       <fieldset><legend>Preguntas</legend>${opcion("nivel", "nino", "Niño, de 12 a 16 años", n === "nino")}${opcion("nivel", "adulto", "Adulto", n === "adulto")}${opcion("nivel", "familiar", "Familiar, se elige en cada pregunta", n === "familiar")}</fieldset>
-      <fieldset><legend>Dificultad</legend>${opcion("dificultad", "facil", "Fácil: 80 fallecimientos", d === "facil")}${opcion("dificultad", "normal", "Normal: 70", d === "normal")}${opcion("dificultad", "dificil", "Difícil: 60", d === "dificil")}</fieldset>
+      <fieldset><legend>Dificultad: fallecimientos con los que se pierde</legend>${Object.entries(DIFICULTADES).map(([k, x]) => opcion("dificultad", k, `${x.nombre}: ${x.muertes} en ${x.dias} días`, d === k)).join("")}</fieldset>
       <fieldset><legend>Tiempo para responder</legend>${opcion("reloj", "si", "60 segundos", u.reloj !== false)}${opcion("reloj", "no", "Sin reloj", u.reloj === false)}</fieldset>
       <p class="fila">${tele ? boton("sala", tele.movil) + boton("equipos", "Equipos y preguntas") : ""}${boton("nueva", segunda ? "Empezar otra partida" : "Empezar", segunda ? "" : 'class="fuerte"')}</p></form>`;
 }
