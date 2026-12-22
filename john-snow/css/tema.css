@@ -141,6 +141,8 @@ p { margin: 0; }
 #mesa { position: relative; }
 #carta { position: absolute; z-index: 3; align-content: start; left: calc((100% - 29vw) / 2); top: calc(50% + var(--vitrina) / 2); transform: translate(-50%, -50%); width: min(62vw, calc(var(--u) * 62)); max-height: calc(97% - var(--vitrina)); overflow-y: auto; background: var(--hoja); border: 2px solid var(--tinta); outline: 1px solid var(--tinta); outline-offset: -8px; box-shadow: 0 14px 40px #2f221788; padding: calc(var(--u) * 2.4); display: grid; gap: calc(var(--u) * 1.1); font-size: max(17px, calc(var(--u) * 1.5)); }
 #carta h2 { font-size: max(28px, calc(var(--u) * 2.7)); text-wrap: balance; }
+.solo-estrecha { display: none; }
+#carta:has(> .estampa) { padding: calc(var(--u) * 1.9); gap: calc(var(--u) * .85); }
 .estampa { display: block; width: 100%; height: auto; border: 1.5px solid var(--tinta); }
 .estampa text { font-family: var(--titulo); text-anchor: middle; }
 nav { display: flex; align-items: center; gap: 4px; }
@@ -288,6 +290,8 @@ button.peligro:hover:not(:disabled) { background: #6d1414; }
   #carta form { gap: 14px; }
   #estado { gap: 14px; }
   #estado > div { padding-top: 14px; }
+  .solo-estrecha { display: block; }
+  #carta:has(> .estampa) { padding: 24px 20px; gap: 14px; }
   .entrada { gap: 16px; }
   .dos { grid-template-columns: 1fr; gap: 14px; }
   .llana li { flex-wrap: wrap; }

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { crearMotor, Prohibido } from "../engine/partida.js";
-import { REGLAS as P, CATEGORIAS } from "../engine/reglas.js";
+import { REGLAS as P, CATEGORIAS, DIFICULTADES } from "../engine/reglas.js";
 import { fichaHTML } from "../ui/fichas.js";
 import * as Pantallas from "../ui/pantallas.js";
 import { corchoHTML, pistas } from "../ui/corcho.js";
@@ -64,9 +64,9 @@ test("las acciones cuestan, se acaban y se comprueban", () => {
   const G = aAcciones(M.crear({ semilla: 5 }));
   no(G, { tipo: "clausurar", fuente: "broad" }, /3 bombas/);
   let H = hacer(G, "caso", { tipo: "abasto", calle: soho.calles[0].id });
-  assert.equal(H.dinero, 3); assert.equal(H.acciones, 1); assert.ok(H.casos.length > 3);
+  assert.equal(H.dinero, 4); assert.equal(H.acciones, 1); assert.ok(H.casos.length > 3);
   no(H, { tipo: "abasto", calle: soho.calles[0].id }, /ya está investigada/); no(H, { tipo: "abasto", calle: "x" }, /Elige una calle/);
-  no(H, { tipo: "medida", cual: "agua" }, /Faltan 2 £/); no(H, { tipo: "medida", cual: "toString" }, /no existe/);
+  no(H, { tipo: "medida", cual: "agua" }, /Falta 1 £/); no(H, { tipo: "medida", cual: "toString" }, /no existe/);
   H = hacer(H, "caso"); no(H, { tipo: "caso" }, /acciones/);
   no(M.crear({ semilla: 5 }), { tipo: "caso" }, /no toca/); no(G, { tipo: "constructor" }, /no existe/);
 });
@@ -79,12 +79,12 @@ test("las medidas tienen tres niveles y sin muertes ocultas no se paga", () => {
   no(G, { tipo: "caso" }, /No queda/);
 });
 
-test("clausurar: irreversible, sube 3 £ cada vez y el precio no delata si se acertó", () => {
+test("clausurar: irreversible, sube 6 £ cada vez y el precio no delata si se acertó", () => {
   for (const primera of ["broad", "king"]) {
     let G = preparada({ fuente: "broad" });
     assert.equal(M.vista(G).costes.clausura, 12);
     G = hacer(G, { tipo: "clausurar", fuente: primera });
-    assert.equal(G.dinero, 188); assert.equal(M.vista(G).costes.clausura, 15);
+    assert.equal(G.dinero, 188); assert.equal(M.vista(G).costes.clausura, 18);
     no(G, { tipo: "clausurar", fuente: primera }, /ya está clausurada/);
   }
 });
@@ -160,7 +160,7 @@ test("cada acción tiene su escena, con la casa o la fuente que toca", () => {
 });
 
 test("final: sin hacer nada se pierde", () => {
-  for (let s = 1; s <= 20; s++) { let G = M.crear({ semilla: s }); while (G.fase !== "fin") { G = hacer(aAcciones(G), "terminarDia"); if (G.fase === "parte") G = hacer(G, "continuar"); } assert.ok(!G.fin.gana && G.ronda <= P.rondasMax); }
+  for (let s = 1; s <= 20; s++) { let G = M.crear({ semilla: s }); while (G.fase !== "fin") { G = hacer(aAcciones(G), "terminarDia"); if (G.fase === "parte") G = hacer(G, "continuar"); } assert.ok(!G.fin.gana && G.ronda <= DIFICULTADES[G.dificultad].dias); }
 });
 
 test("equilibrio: con un 65 % de aciertos se gana unas siete de cada diez", () => {
