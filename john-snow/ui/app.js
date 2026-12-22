@@ -1,33 +1,91 @@
+// Une el motor, el tablero y las pantallas. Una sola pantalla compartida; los móviles llegan en la Fase 5.
 import { Tablero } from "./tablero.js";
 import { fichaHTML } from "./fichas.js";
-import { vistaVacia, descubrirCaso, investigarCalle, clausurar } from "./prueba.js";
+import * as P from "./pantallas.js";
+import { crearMotor, Prohibido, VERSION } from "../engine/partida.js";
 
 const $ = (s) => document.querySelector(s);
+const CLAVE = "john-snow:partida", SEGUNDOS = 60;
 const traer = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r; };
+const guardar = (G) => { try { localStorage.setItem(CLAVE, JSON.stringify(G)); } catch { /* sin sitio o en modo privado: se juega igual, sin guardar */ } };
+const leer = () => { try { const G = JSON.parse(localStorage.getItem(CLAVE)); return G?.version === VERSION ? G : null; } catch { return null; } };
 
 async function empezar() {
-  const [soho, base] = await Promise.all([traer("data/soho.json").then((r) => r.json()), traer("data/soho-base.svg").then((r) => r.text())]);
-  let vista = vistaVacia(), sel = null;
-  const tablero = new Tablero({ caja: $("#plano"), soho, base, alElegir: (s) => { sel = s; hoja(); } });
-  const calleDe = (s) => (s?.tipo === "calle" ? s.id : s?.tipo === "casa" ? soho.domicilios.find((d) => d.id === s.id).calle : null);
+  const [soho, preguntas, base] = await Promise.all([traer("data/soho.json").then((r) => r.json()), traer("data/preguntas.json").then((r) => r.json()), traer("data/soho-base.svg").then((r) => r.text())]);
+  const motor = crearMotor({ soho, preguntas }), carta = $("#carta");
+  // `encima` es una pantalla que no depende de la fase: inicio, clausura, historia o plano.
+  let G = null, v = null, sel = null, encima = "inicio", cuenta = 0;
+  const VACIA = { casos: [], abasto: {}, clausuradas: {}, cartas: [] };
+  const tablero = new Tablero({ caja: $("#plano"), soho, base, alElegir: (s) => { sel = s; pintarHoja(); $("#ficha").scrollTop = 0; } });
 
-  function hoja() {
-    $("#ficha").innerHTML = fichaHTML(sel, vista, soho);
-    $("#n-casos").textContent = vista.casos.length;
-    $("#n-calles").textContent = Object.keys(vista.abasto).length;
-    $("#n-cerradas").textContent = Object.keys(vista.clausuradas).length;
-    const calle = calleDe(sel);
-    $("#investigar").disabled = !calle || calle in vista.abasto;
-    $("#clausurar").disabled = sel?.tipo !== "fuente" || sel.id in vista.clausuradas;
+  const calleElegida = () => {
+    const id = sel?.tipo === "calle" ? sel.id : sel?.tipo === "casa" ? soho.domicilios.find((d) => d.id === sel.id).calle : null;
+    return id && { id, nombre: soho.calles.find((c) => c.id === id).nombre, vista: id in v.abasto };
+  };
+  const fuenteElegida = () => (sel?.tipo === "fuente" ? { ...soho.fuentes.find((f) => f.id === sel.id), cerrada: sel.id in v.clausuradas } : null);
+  // Al terminar, el plano enseña la verdad: todas las muertes, todas las calles y la fuente contaminada.
+  const enPlano = () => (!v ? VACIA : v.fin ? { ...v, casos: v.fin.casos, abasto: v.fin.abasto, culpable: v.fin.fuente } : v);
+
+  function pintarHoja() {
+    const jugando = v && encima !== "inicio";
+    $("#lugar").textContent = jugando ? `Equipo ${v.equipo}` : "Soho, Londres, 1854";
+    $("#salir").hidden = !jugando;
+    $("#hoja").classList.toggle("gastando", Boolean(jugando && (v.fase === "acciones" || encima === "plano")));
+    $("#estado").innerHTML = jugando ? P.estadoHTML(v) : "";
+    $("#ficha").innerHTML = (jugando && v.fase === "acciones" && v.ultimo && v.ultimo.tipo !== "abasto" ? `<div class="aviso">${P.avisoHTML(v.ultimo, soho)}</div>` : "") + fichaHTML(sel, jugando ? enPlano() : VACIA, soho);
+    const caja = $("#acciones"), foco = caja.contains(document.activeElement) ? [...caja.children].indexOf(document.activeElement) : -1;
+    caja.hidden = !(jugando && (v.fase === "acciones" || encima === "plano"));
+    caja.innerHTML = caja.hidden ? "" : encima === "plano" ? '<button type="button" data-hacer="volverFin" class="fuerte">Volver al final</button>' : P.accionesHTML(v, { calle: calleElegida(), fuente: fuenteElegida() });
+    if (foco >= 0) (caja.children[foco]?.disabled ? caja.querySelector("button:not(:disabled)") : caja.children[foco])?.focus();
   }
-  const refrescar = () => { tablero.pintar(vista); hoja(); };
 
-  $("#caso").onclick = () => { const casa = descubrirCaso(vista, soho); refrescar(); tablero.elegir({ tipo: "casa", id: casa }, true); };
-  $("#investigar").onclick = () => { investigarCalle(vista, soho, calleDe(sel)); refrescar(); };
-  $("#clausurar").onclick = () => { clausurar(vista, sel.id); refrescar(); };
-  $("#nuevo").onclick = () => { iniciar(); tablero.zoom(0); };
-  function iniciar() { vista = vistaVacia(); for (let i = 0; i < 3; i++) descubrirCaso(vista, soho); refrescar(); tablero.elegir(null); }
-  iniciar();
+  function pintarCarta() {
+    clearInterval(cuenta);
+    const html = encima === "inicio" ? inicio() : encima === "clausura" ? P.clausuraHTML(v, fuenteElegida()) : encima === "historia" ? P.historiaHTML() : encima === "plano" ? ""
+      : { categoria: () => P.categoriaHTML(v), pregunta: () => P.preguntaHTML(v), respuesta: () => P.conCarta(P.preguntaHTML(v), v, soho), acciones: () => "", parte: () => P.parteHTML(v), fin: () => P.finHTML(v, soho) }[v.fase]();
+    carta.hidden = !html; carta.innerHTML = html; carta.scrollTop = 0;
+    if (html) carta.focus({ preventScroll: true });
+    if (!encima && v.fase === "pregunta" && v.reloj) contar();
+  }
+  function inicio() { const g = leer(), a = g && motor.vista(g); return P.inicioHTML(a && !a.fin ? a : null, a ?? {}); }
+  function contar() {
+    const fin = Date.now() + SEGUNDOS * 1000, mecha = carta.querySelector(".mecha i");
+    const paso = () => {
+      const s = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+      $("#reloj").textContent = `${s} s`; mecha.style.width = `${(s / SEGUNDOS) * 100}%`; carta.classList.toggle("prisa", s <= 10);
+      if (!s) jugar({ tipo: "responder", opcion: null });
+    };
+    cuenta = setInterval(paso, 250); paso();
+  }
+
+  function pintar() { carta.classList.remove("prisa"); tablero.pintar(encima === "inicio" ? VACIA : enPlano()); pintarHoja(); pintarCarta(); }
+  function jugar(accion) {
+    try { G = motor.aplicar(G, { ...accion, id: crypto.randomUUID?.() ?? String(Math.random()) }); } catch (e) { if (!(e instanceof Prohibido)) throw e; $("#ficha").insertAdjacentHTML("afterbegin", '<div class="aviso"></div>'); $("#ficha .aviso").textContent = e.message; return; }
+    v = motor.vista(G); encima = null; guardar(G); pintar();
+    if (accion.tipo === "caso") tablero.elegir({ tipo: "casa", id: v.ultimo.casas[0] }, true);
+    if (v.fase === "fin") tablero.elegir({ tipo: "fuente", id: v.fin.fuente });
+  }
+  function entrar(partida) { G = partida; v = motor.vista(G); sel = null; encima = null; guardar(G); tablero.elegir(null); tablero.zoom(0); pintar(); }
+
+  const pedir = {
+    retomar: () => { const g = leer(); if (g) entrar(g); },
+    elegirCategoria: (b) => jugar({ tipo: "elegirCategoria", categoria: b.dataset.categoria }),
+    responder: (b) => jugar({ tipo: "responder", opcion: +b.dataset.opcion }),
+    continuar: () => jugar({ tipo: "continuar" }), caso: () => jugar({ tipo: "caso" }), terminarDia: () => jugar({ tipo: "terminarDia" }),
+    abasto: () => jugar({ tipo: "abasto", calle: calleElegida().id }), medida: (b) => jugar({ tipo: "medida", cual: b.dataset.cual }),
+    pedirClausura: () => { encima = "clausura"; pintarCarta(); }, cerrarCarta: () => { encima = null; pintar(); }, clausurar: () => jugar({ tipo: "clausurar", fuente: sel.id }),
+    verPlano: () => { encima = "plano"; pintar(); }, historia: () => { encima = "historia"; pintarCarta(); }, volverFin: () => { encima = null; pintar(); },
+    salir: () => { encima = "inicio"; sel = null; tablero.elegir(null); pintar(); },
+  };
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-hacer]"); if (b && !b.disabled) pedir[b.dataset.hacer](b); });
+  $("#salir").onclick = pedir.salir;
+  carta.addEventListener("submit", (e) => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); entrar(motor.crear({ ...d, reloj: d.reloj === "si" })); });
+  carta.addEventListener("keydown", (e) => {
+    const n = "1234".indexOf(e.key);
+    if (n >= 0 && v?.fase === "pregunta" && !encima) carta.querySelector(`[data-opcion="${n}"]`).click();
+    if (e.key === "Escape" && encima === "clausura") pedir.cerrarCarta();
+  });
+  pintar();
 }
 
-empezar().catch((e) => { console.error(e); $("#ficha").innerHTML = "<h2>No se ha podido cargar el plano</h2><p>Comprueba la conexión y vuelve a abrir la página.</p>"; });
+empezar().catch((e) => { console.error(e); $("#ficha").innerHTML = "<h2>No se ha podido cargar el juego</h2><p>Comprueba la conexión y vuelve a abrir la página.</p>"; });

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ecdcb9">
   <title>John Snow</title>
-  <meta name="claude:search" content="Tablero de John Snow, un juego de mesa cooperativo sobre el brote de cólera del Soho de Londres en 1854. Plano victoriano con zoom, doce fuentes de agua, fallecimientos por domicilio y calles investigadas, cada uno con su ficha. Versión de prueba del tablero, todavía sin reglas.">
+  <meta name="claude:search" content="John Snow, juego de mesa cooperativo sobre el brote de cólera del Soho de Londres en 1854. El equipo responde preguntas, gana dinero y quesitos, descubre fallecimientos en un plano victoriano, investiga de qué fuente bebe cada calle y clausura la contaminada antes de que la epidemia venza.">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap">
   <link rel="stylesheet" href="css/tema.css">
@@ -14,15 +14,12 @@
   <main id="mesa">
     <div id="plano" tabindex="0" aria-label="Plano del Soho. Flechas para moverse, más y menos para el zoom, cero para verlo entero."></div>
     <aside id="hoja">
-      <header><h1>John Snow</h1><p>Soho, Londres, 1854</p></header>
-      <dl><div><dt>Casos</dt><dd id="n-casos">0</dd></div><div><dt>Calles investigadas</dt><dd id="n-calles">0</dd></div><div><dt>Fuentes clausuradas</dt><dd id="n-cerradas">0</dd></div></dl>
+      <header><div><h1>John Snow</h1><p id="lugar">Soho, Londres, 1854</p></div><button type="button" id="salir" class="leve" hidden>Salir</button></header>
+      <div id="estado"></div>
       <section id="ficha" aria-live="polite"><p>Desplegando el plano…</p></section>
-      <section id="prueba"><h2>Probar el tablero</h2><p class="tenue">Botones de prueba, sin reglas todavía. Los casos son ficticios.</p>
-        <button type="button" id="caso">Descubrir un caso</button>
-        <button type="button" id="investigar" disabled>Investigar la calle elegida</button>
-        <button type="button" id="clausurar" disabled>Clausurar la fuente elegida</button>
-        <button type="button" id="nuevo" class="leve">Empezar de nuevo</button></section>
+      <section id="acciones" aria-label="Acciones" hidden></section>
     </aside>
+    <section id="carta" role="dialog" aria-labelledby="titulo-carta" tabindex="-1" hidden></section>
   </main>
   <script type="module" src="ui/app.js"></script>
 </body>
