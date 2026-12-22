@@ -148,8 +148,8 @@ p { margin: 0; }
 nav { display: flex; align-items: center; gap: 4px; }
 #hoja header { gap: 10px; }
 #hoja header h1 { white-space: nowrap; font-size: max(26px, calc(var(--u) * 2.35)); }
-#sonido { display: grid; place-items: center; width: 40px; border-color: transparent; background: none; }
-#sonido svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#sonido, #completa { display: grid; place-items: center; width: 40px; border-color: transparent; background: none; }
+#sonido svg, #completa svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #hoja header button { padding-inline: 8px; white-space: nowrap; }
 #carta.corcho { width: min(68vw, calc(var(--u) * 68)); height: calc(97% - var(--vitrina)); max-height: none; border: calc(var(--u) * .9) solid #5b3b22; outline-color: #2f2217; outline-offset: 0; padding: calc(var(--u) * 1.5); gap: calc(var(--u) * 1.4); font-size: max(15px, calc(var(--u) * 1.12)); background-color: #bd9058;
   background-image: radial-gradient(#8d6233 1px, transparent 1.6px), radial-gradient(#d9b27c 1.2px, transparent 1.8px), radial-gradient(#a3753f 1.4px, transparent 2px); background-size: 17px 19px, 23px 21px, 31px 29px; background-position: 0 0, 7px 11px, 13px 5px; }
@@ -238,6 +238,9 @@ form:has(input[name=idEquipo]:checked:not([value=""])) .otro { display: none; }
 #reloj.prisa svg { animation: tictac .5s steps(2, jump-none) infinite alternate; }
 @keyframes tictac { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 @media (prefers-reduced-motion: reduce) { #reloj.prisa svg { animation: none; } }
+#completa[hidden], #novedad[hidden] { display: none; }
+#novedad button { flex: none; color: var(--tinta); }
+#novedad { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 8px 8px 16px; background: #3b2a1b; color: #f0e2c2; border-radius: 3px; }
 /* Sala de móviles */
 #hoja header #abrir-sala { min-height: 0; padding: 2px 0; border-color: transparent; font-size: .92em; }
 #abrir-sala[hidden], #votos[hidden] { display: none; }
@@ -299,4 +302,7 @@ button.peligro:hover:not(:disabled) { background: #6d1414; }
   .escala { left: 14px; bottom: 14px; font-size: 13px; padding: 3px 8px 6px; }
   .zoom { right: 14px; bottom: 14px; display: flex; }
   .zoom button { width: 44px; height: 44px; margin: 0 0 0 -1px; }
+  /* La portada tapa la hoja, así que el aviso va debajo de ella. */
+  #novedad { position: fixed; z-index: 4; left: 8px; right: 8px; bottom: 8px; }
+  #mesa:has(#novedad:not([hidden])) #carta { max-height: calc(100% - 92px); }
 }

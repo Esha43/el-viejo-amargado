@@ -1,0 +1,6 @@
+/* Letras guardadas con el juego, para que se vean igual sin internet. Licencia SIL Open Font: ver fonts/. */
+@font-face { font-family: "IM Fell English"; src: url("../fonts/fell.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "IM Fell English SC"; src: url("../fonts/fell-sc.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Old Standard TT"; src: url("../fonts/standard.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Old Standard TT"; src: url("../fonts/standard-cursiva.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Old Standard TT"; src: url("../fonts/standard-negrita.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }

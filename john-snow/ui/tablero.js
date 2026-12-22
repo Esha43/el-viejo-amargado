@@ -86,13 +86,29 @@ export class Tablero {
     if (this.sel) this.#marca(this.sel.tipo, this.sel.id)?.classList.add("elegida");
   }
 
-  /** Elige un elemento y avisa. Con `llevar`, además lo centra si queda fuera de la vista. */
-  elegir(sel, llevar = false) {
-    this.sel = sel; this.#resaltar();
-    const p = sel && (sel.tipo === "fuente" ? this.fuente.get(sel.id) : sel.tipo === "casa" ? this.domicilio.get(sel.id) : null);
+  /** Dónde está en el plano. De una calle, un punto de su mitad. */
+  #sitio({ tipo, id }) {
+    if (tipo !== "calle") return (tipo === "fuente" ? this.fuente : this.domicilio).get(id);
+    const banda = this.#marca(tipo, id).querySelector(".banda"); return banda.getPointAtLength(banda.getTotalLength() / 2);
+  }
+  /** Centra un punto si queda fuera de la vista. */
+  #llevar(p) {
     const c = this.cam, m = 0.06;
-    if (llevar && p && (p.x < c.x + c.w * m || p.x > c.x + c.w * (1 - m) || p.y < c.y + c.h * m || p.y > c.y + c.h * (1 - m))) this.ver(centrar(c, p.x, p.y, this.plano));
-    this.alElegir(sel);
+    if (p.x < c.x + c.w * m || p.x > c.x + c.w * (1 - m) || p.y < c.y + c.h * m || p.y > c.y + c.h * (1 - m)) this.ver(centrar(c, p.x, p.y, this.plano));
+  }
+  enseñar(marca) { this.#llevar(this.#sitio(marca.dataset)); }
+  /** La caja de un marcador en la pantalla, para moverse con las flechas. Es pequeña, porque las calles se cruzan. */
+  cajaDe(marca) {
+    const p = this.#sitio(marca.dataset), c = this.cam, r = this.caja.getBoundingClientRect();
+    const x = r.left + ((p.x - c.x) / c.w) * r.width, y = r.top + ((p.y - c.y) / c.h) * r.height;
+    return { left: x - 4, right: x + 4, top: y - 4, bottom: y + 4 };
+  }
+
+  /** Elige un elemento y avisa. Con `llevar`, además lo centra si queda fuera de la vista. `conTeclas` dice que se ha elegido sin ratón. */
+  elegir(sel, llevar = false, conTeclas = false) {
+    this.sel = sel; this.#resaltar();
+    if (llevar && sel) this.#llevar(this.#sitio(sel));
+    this.alElegir(sel, conTeclas);
   }
 
   #gestos() {
@@ -132,9 +148,9 @@ export class Tablero {
     });
     caja.addEventListener("keydown", (e) => {
       const g = e.target.closest("[data-tipo]");
-      if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); return this.elegir({ tipo: g.dataset.tipo, id: g.dataset.id }); }
+      if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); return this.elegir({ tipo: g.dataset.tipo, id: g.dataset.id }, false, true); }
       const paso = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.15], ArrowDown: [0, 0.15] }[e.key];
-      if (paso) { e.preventDefault(); this.ver(mover(this.cam, ...paso, this.plano)); }
+      if (paso && e.target === caja) { e.preventDefault(); this.ver(mover(this.cam, ...paso, this.plano)); }
       else if (e.key === "+") this.zoom(1.5); else if (e.key === "-") this.zoom(1 / 1.5); else if (e.key === "0") this.zoom(0);
     });
   }
