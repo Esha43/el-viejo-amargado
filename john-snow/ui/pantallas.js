@@ -16,14 +16,25 @@ function quesitosSVG(v) {
 }
 
 function curvaSVG(h, dias) {
-  const max = Math.max(20, ...h.map((x) => x.muertes)), X = (i) => 6 + (i * 388) / dias, Y = (m) => 50 - (m / max) * 44;
-  return `<svg class="curva" viewBox="0 0 400 54" role="img" aria-label="Fallecimientos acumulados: de ${h[0].muertes} a ${h.at(-1).muertes}"><path class="suelo" d="M0 52H400"/><path d="M${h.map((x, i) => `${X(i).toFixed(1)} ${Y(x.muertes).toFixed(1)}`).join("L")}"/>${h.map((x, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(x.muertes).toFixed(1)}" r="3.6"/>`).join("")}</svg>`;
+  const max = Math.max(20, ...h.map((x) => Math.max(x.muertes, x.enfermos))), X = (i) => 6 + (i * 388) / dias, Y = (m) => 50 - (m / max) * 44;
+  const linea = (que) => `<g class="${que}"><path d="M${h.map((x, i) => `${X(i).toFixed(1)} ${Y(x[que]).toFixed(1)}`).join("L")}"/>${h.map((x, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(x[que]).toFixed(1)}" r="3.4"/>`).join("")}</g>`;
+  return `<svg class="curva" viewBox="0 0 400 54" role="img" aria-label="Fallecimientos acumulados: de ${h[0].muertes} a ${h.at(-1).muertes}. Personas enfermas: de ${h[0].enfermos} a ${h.at(-1).enfermos}"><path class="suelo" d="M0 52H400"/>${linea("enfermos")}${linea("muertes")}</svg><p class="leyenda"><span class="enfermos">Personas enfermas</span><span class="muertes">Fallecimientos</span></p>`;
+}
+
+/** Reloj de bolsillo. La aguja y el sector rojo los mueve ui/app.js con `ponerReloj`. */
+const relojHTML = `<div id="reloj" role="timer" aria-label="Tiempo para responder"><svg viewBox="-60 -78 120 140" aria-hidden="true"><path class="caja" d="M-7-62h14v-7h-14Z"/><circle class="aro" cy="-70" r="7"/><circle class="caja" r="58"/><circle class="esfera" r="50"/><path class="queda"/>${Array.from({ length: 12 }, (_, i) => `<path class="marca" d="M0-47V${i % 3 ? -42 : -37}" transform="rotate(${i * 30})"/>`).join("")}<path class="aguja" d="M-2.5 9L0-41L2.5 9Z"/><circle r="4.5"/></svg><b></b></div>`;
+export function ponerReloj(el, segundos, total) {
+  const a = (segundos / total) * 2 * Math.PI, x = (44 * Math.sin(a)).toFixed(2), y = (-44 * Math.cos(a)).toFixed(2);
+  el.querySelector(".aguja").setAttribute("transform", `rotate(${((a * 180) / Math.PI).toFixed(2)})`);
+  el.querySelector(".queda").setAttribute("d", segundos >= total ? "M0-44A44 44 0 1 1-.01-44Z" : `M0 0V-44A44 44 0 ${a > Math.PI ? 1 : 0} 1 ${x} ${y}Z`);
+  el.querySelector("b").textContent = `${Math.ceil(segundos)} s`;
+  el.classList.toggle("prisa", segundos <= 10);
 }
 
 export function estadoHTML(v) {
   const [a, b] = v.historial.slice(-2).map((x) => x.enfermos), rumbo = b === undefined ? "" : b > a ? ", más que ayer" : b < a ? ", menos que ayer" : ", como ayer";
   return `<div class="cifras"><div><span>Fallecimientos</span><p class="rojo">${v.muertes}<small>de ${v.limiteMuertes}</small></p></div><div><span>Día</span><p>${v.dia}<small>de ${v.dias}</small></p></div></div>
-    <div>${curvaSVG(v.historial, v.dias)}<p>Hay <b>${plural(v.enfermos, "persona enferma", "personas enfermas")}</b>${rumbo}. ${v.fin ? "El plano enseña todos los fallecimientos." : v.porDescubrir ? `${v.porDescubrir === 1 ? "Queda" : "Quedan"} ${plural(v.porDescubrir, "fallecimiento", "fallecimientos")} sin descubrir.` : "Todos los fallecimientos están en el plano."}</p></div>
+    <div>${curvaSVG(v.historial, v.dias)}<p>Hay <b>${plural(v.enfermos, "persona enferma", "personas enfermas")}</b>${rumbo}.${v.fin ? "" : ` Con ${v.limiteEnfermos} se pierde.`} ${v.fin ? "El plano enseña todos los fallecimientos." : v.porDescubrir ? `${v.porDescubrir === 1 ? "Queda" : "Quedan"} ${plural(v.porDescubrir, "fallecimiento", "fallecimientos")} sin descubrir.` : "Todos los fallecimientos están en el plano."}</p></div>
     <div class="caudal">${quesitosSVG(v)}<ul>${CATEGORIAS.map((c) => `<li class="${v.progreso[c].quesito ? "si" : ""}">${NOMBRE_CATEGORIA[c]}</li>`).join("")}</ul><div><span>Tesorería</span><p>${v.dinero}<small>£</small></p></div></div>`;
 }
 
@@ -43,9 +54,9 @@ export function accionesHTML(v, { calle, fuente }) {
 }
 
 const EFECTO = {
-  higiene: (pct) => `Las calles se barren y se retiran los desechos. Desde hoy hay un <b>${pct} % menos de contagios</b> que sin esta mejora.`,
+  higiene: (pct) => `Las calles se barren y se retiran los desechos. Desde hoy hay un <b>${pct} % menos de contagios dentro de las casas</b>. No frena los que vienen de la fuente, pero ayuda mucho cuando ya está cerrada.`,
   asistencia: (pct) => `Más médicos visitan a los enfermos. De quienes enfermen desde hoy, morirá un <b>${pct} % menos</b> que sin esta mejora. No evita contagios.`,
-  agua: (pct) => `Un carro reparte agua traída de fuera del barrio. Desde hoy hay un <b>${pct} % menos de contagios</b> que sin esta mejora.`,
+  agua: (pct) => `Un carro reparte agua traída de fuera del barrio. Desde hoy hay un <b>${pct} % menos de contagios por beber de la fuente contaminada</b>. Es lo que más frena la epidemia mientras siga abierta.`,
 };
 /** Escena que se enseña después de cada acción. Al descubrir varios fallecimientos hay una por casa: `paso` dice cuál. */
 export function escenaHTML(v, soho, paso = 0) {
@@ -84,15 +95,15 @@ export function categoriaHTML(v) {
 
 export function preguntaHTML(v) {
   const q = v.pregunta, hecha = v.fase === "respuesta";
-  const cabeza = `<p class="cabeza"><span><i class="color" style="background:${COLOR[q.categoria]}"></i>${NOMBRE_CATEGORIA[q.categoria]}${q.prueba ? ". Prueba por el quesito" : ""}</span>${!hecha && v.reloj ? '<span id="reloj" role="timer"></span>' : ""}</p>${!hecha && v.reloj ? '<div class="mecha"><i></i></div>' : ""}`;
+  const cabeza = `<div class="cabeza"><div><p><i class="color" style="background:${COLOR[q.categoria]}"></i>${NOMBRE_CATEGORIA[q.categoria]}${q.prueba ? ". Prueba por el quesito" : ""}</p>${titulo(esc(q.enunciado))}</div>${!hecha && v.reloj ? relojHTML : ""}</div>`;
   const lista = `<div class="lista opciones">${q.opciones.map((o, i) => {
     const clase = !hecha ? "" : i === q.correcta ? "bien" : i === q.elegida ? "mal" : "apagada";
     return boton("responder", `<b>${"ABCD"[i]}</b><span>${esc(o)}</span>${clase === "bien" ? "<span>Correcta</span>" : clase === "mal" ? "<span>Vuestra respuesta</span>" : ""}`, `data-opcion="${i}" class="${clase}"${hecha ? " disabled" : ""}`);
   }).join("")}</div>`;
-  if (!hecha) return `${cabeza}${titulo(esc(q.enunciado))}${lista}`;
+  if (!hecha) return `${cabeza}${lista}`;
   const fallo = `${q.elegida === null ? "Se acabó el tiempo." : "No era esa."}${q.prueba ? " Podéis repetir la prueba otro día." : ""}`;
   const bien = q.prueba ? `¡Quesito de ${NOMBRE_CATEGORIA[q.categoria]}!` : `Acierto: ${q.premio} £ más.`;
-  return `${cabeza}${titulo(esc(q.enunciado))}${lista}<p class="resultado">${q.acierto ? bien : fallo}</p><p>${esc(q.explicacion)} <a href="${esc(q.fuente)}" target="_blank" rel="noopener">Fuente</a></p>
+  return `${cabeza}${lista}<p class="resultado">${q.acierto ? bien : fallo}</p><p>${esc(q.explicacion)} <a href="${esc(q.fuente)}" target="_blank" rel="noopener">Fuente</a></p>
     ${q.carta ? `<div class="excepcion"><b>Carta de excepción, para el corcho</b><p></p></div>` : ""}${boton("continuar", "Continuar", 'class="fuerte"')}`;
 }
 /** La carta necesita los nombres de las fuentes, así que se añade aparte. */

@@ -4,10 +4,11 @@
 // Un día: categoria → pregunta → respuesta (dos veces) → acciones → parte → día siguiente, o fin.
 import { azar, uno, dosDados, barajar } from "./azar.js";
 import { REGLAS as P, CATEGORIAS, NIVELES, LIMITE_MUERTES } from "./reglas.js";
-import { sembrar, avanzar, porcentajes } from "./epidemia.js";
+import { sembrar, avanzar, porcentajes, cuotas } from "./epidemia.js";
 import { elegirPregunta } from "./preguntas.js";
 
-export const VERSION = 1;
+// Sube cuando cambia la forma de la partida guardada: las de versiones anteriores ya no se pueden continuar.
+export const VERSION = 2;
 /** Jugada que no permiten las reglas. Su mensaje se puede enseñar al equipo. */
 export class Prohibido extends Error {}
 const exigir = (bien, mensaje) => { if (!bien) throw new Prohibido(mensaje); };
@@ -135,14 +136,20 @@ export function crearMotor({ soho, preguntas }) {
     return N;
   }
 
+  /** De dónde bebe hoy cada calle investigada que ha perdido una de sus fuentes. */
+  function abastoHoy(G) {
+    const hoy = cuotas(G, soho);
+    return Object.fromEntries(Object.entries(G.abasto).filter(([, de]) => de.some((a) => a.fuente in G.clausuradas)).map(([c]) => [c, porcentajes(hoy[calles.get(c)], soho.fuentes)]));
+  }
+
   /** Lo que pueden ver la tele y los móviles. */
   function vista(G) {
     const q = G.pregunta, p = q && preguntas.find((x) => x.id === q.id), fin = G.fase === "fin";
     return structuredClone({
       equipo: G.equipo, nivel: G.nivel, dificultad: G.dificultad, reloj: G.reloj, fase: G.fase, dia: G.ronda, dias: P.rondasMax, turno: G.turno, turnos: P.preguntasPorRonda,
-      dinero: G.dinero, acciones: G.acciones, muertes: G.muertes, limiteMuertes: LIMITE_MUERTES[G.dificultad], enfermos: Math.round(G.enfermos),
+      dinero: G.dinero, acciones: G.acciones, muertes: G.muertes, limiteMuertes: LIMITE_MUERTES[G.dificultad], enfermos: Math.round(G.enfermos), limiteEnfermos: P.umbralActivos,
       historial: G.historial.map((h) => ({ muertes: h.muertes, enfermos: Math.round(h.enfermos) })), porDescubrir: G.secreto.ocultos.length,
-      casos: G.casos, abasto: G.abasto, clausuradas: G.clausuradas, niveles: G.niveles, cartas: G.cartas, ultimo: G.ultimo, parte: G.parte,
+      casos: G.casos, abasto: G.abasto, abastoHoy: abastoHoy(G), clausuradas: G.clausuradas, niveles: G.niveles, cartas: G.cartas, ultimo: G.ultimo, parte: G.parte,
       quesitos: quesitos(G), progreso: Object.fromEntries(CATEGORIAS.map((c) => [c, { ...G.progreso[c], prueba: tocaPrueba(G, c) }])),
       costes: { ...P.coste, clausura: costeClausura(G) }, respondidas: G.respondidas, acertadas: G.acertadas,
       pregunta: q && {

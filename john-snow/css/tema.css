@@ -69,6 +69,11 @@ p { margin: 0; }
 .curva path { fill: none; stroke: var(--rojo); stroke-width: 2.5; }
 .curva .suelo { stroke: var(--linea); stroke-width: 1; }
 .curva circle { fill: var(--rojo); }
+.curva .enfermos path { stroke: var(--azul); }
+.curva .enfermos circle { fill: var(--azul); }
+.leyenda { display: flex; gap: 16px; font-size: .88em; }
+.leyenda .enfermos { color: var(--azul); }
+.leyenda .muertes { color: var(--rojo); }
 .caudal svg { width: max(76px, calc(var(--u) * 5.8)); flex: none; }
 .caudal .plato { fill: var(--ficha); stroke: var(--tinta); stroke-width: 2; }
 .caudal .hueco { fill: none; stroke: var(--linea); stroke-dasharray: 3 3; }
@@ -101,7 +106,7 @@ p { margin: 0; }
   .gastando #estado > div { border: 0; padding: 0; }
   .gastando .cifras { gap: calc(var(--u) * 1.4); }
   .gastando .cifras p, .gastando .caudal p { font-size: max(28px, calc(var(--u) * 2.6)); }
-  .gastando .curva, .gastando .caudal ul { display: none; }
+  .gastando .curva, .gastando .leyenda, .gastando .caudal ul { display: none; }
   .gastando #estado > div:nth-child(2) { grid-row: 2; grid-column: 1 / -1; padding-top: calc(var(--u) * .5); }
   .gastando .caudal svg { width: calc(var(--u) * 3.6); }
   #ficha { flex: 1 1 0; overflow-y: auto; }
@@ -170,10 +175,19 @@ fieldset input:focus-visible + span { outline: 3px solid var(--azul); outline-of
 .opciones .bien:disabled { background: #dfe3c2; border: 2px solid #4c5530; font-weight: 700; }
 .opciones .mal:disabled { background: #f1d3c5; border: 2px solid var(--rojo); }
 .opciones .apagada:disabled { color: #7a6650; }
-.mecha { height: 6px; background: #e6d5ae; }
-.mecha i { display: block; height: 100%; background: var(--azul); }
-.prisa .mecha i { background: var(--rojo); }
-.prisa #reloj { color: var(--rojo); font-weight: 700; }
+#reloj { flex: none; display: grid; justify-items: center; line-height: 1; }
+#reloj svg { width: max(84px, calc(var(--u) * 8)); display: block; }
+#reloj .caja { fill: #b8862f; stroke: var(--tinta); stroke-width: 1.5; }
+#reloj .aro { fill: none; stroke: #b8862f; stroke-width: 4; }
+#reloj .esfera { fill: #fff8e6; stroke: var(--tinta); stroke-width: 1.5; }
+#reloj .queda { fill: #a9c3d2; }
+#reloj .marca { stroke: var(--tinta); stroke-width: 2.4; }
+#reloj b { font-size: 1.35em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+#reloj.prisa .queda { fill: #dc8d7d; }
+#reloj.prisa b { color: var(--rojo); }
+#reloj.prisa svg { animation: tictac .5s steps(2, jump-none) infinite alternate; }
+@keyframes tictac { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { #reloj.prisa svg { animation: none; } }
 .resultado { font-family: var(--titulo); font-size: 1.35em; }
 .excepcion { background: var(--ficha); border: 1px solid var(--linea); padding: 12px 16px; }
 a { color: var(--azul); }

@@ -7,13 +7,25 @@ export const LIMITE_MUERTES = { facil: 80, normal: 70, dificil: 60 };
 export const REGLAS = {
   rondasMax: 16, preguntasPorRonda: 2, accionesPorRonda: 3, dineroInicial: 8, premio: 3,
   coste: { caso: 2, abasto: 3, higiene: 4, asistencia: 4, agua: 5, clausura: 12, recargoClausura: 3 },
-  aciertosHito: 2, quesitosJunta: 3, quesitosVictoria: 5, nivelesMax: 3, umbralActivos: 170, boletinesControl: 2, umbralControl: 12,
+  aciertosHito: 2, quesitosJunta: 3, quesitosVictoria: 5, nivelesMax: 3, umbralActivos: 90, boletinesControl: 2, umbralControl: 12,
 };
 
+/** Epidemia. Las cifras son ficticias y están elegidas para que el juego sea equilibrado, no para imitar el cólera real. */
 export const EPIDEMIA = {
-  K0: 260, activos0: 7, r0: 0.8, rResidual: 0.06, gamma: 0.3, letalidad: 0.4, muertesEnCurso: [1, 1.5, 2, 2.5], casosConocidos: 3, casosOcultos: 5,
-  higiene: 0.88, agua: 0.84, asistencia: 0.82, expExposicion: 1.4,
-  delta: 1.35, gustoRuido: 0.55, alfaMin: 0.45, alfaMax: 0.9, alfaPaso: 0.012,
+  // Personas que pueden llegar a contagiarse en todo el barrio, y cómo empieza la partida.
+  poblacion: 900, activos0: 7, muertesEnCurso: [1, 1.5, 2, 2.5], casosConocidos: 3, casosOcultos: 5,
+  // Contagios diarios por cada persona enferma: por el agua de la fuente contaminada y dentro de las casas.
+  porAgua: 0.5, porCasa: 0.15, expExposicion: 1.4,
+  // Parte de enfermos que se cura o muere cada día, y parte que acaba muriendo unos cuatro días después.
+  gamma: 0.3, letalidad: 0.4,
+  // Tras cerrar la fuente contaminada, el agua guardada en las casas sigue contagiando unos días.
+  aguaGuardada: 0.45,
+  // Cada nivel de una mejora multiplica lo suyo por este número.
+  higiene: 0.65, agua: 0.8, asistencia: 0.82,
+  // Quién bebe dónde: peso de la cercanía, variedad de gustos y parte de calles que prefieren una fuente más lejana.
+  delta: 1.35, gustoRuido: 0.5, capacidadRuido: 0.2, caprichosas: 0.25,
+  // Parte de los contagios por agua que cae donde se bebe de la fuente contaminada. El resto se reparte por el barrio. Sube con las muertes.
+  alfaMin: 0.25, alfaMax: 0.85, alfaPaso: 0.024,
 };
 
 /** Resultado de los dos dados al acabar el día: cuánto multiplica los contagios y qué ha pasado. */

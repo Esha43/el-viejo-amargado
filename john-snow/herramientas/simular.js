@@ -40,7 +40,7 @@ export function jugar(semilla, { acierto = 0.65, certeza = 0.6, fuente, nivel = 
     } else if (v.fase !== "acciones") hacer({ tipo: "continuar" });
     else hacer(gastar());
   }
-  return { gana: v.fin.gana, motivo: v.fin.motivo, dias: v.dia, muertes: v.muertes, errores, historial: v.historial, clausura: v.clausuradas[v.fin.fuente] ?? null };
+  return { gana: v.fin.gana, motivo: v.fin.motivo, dias: v.dia, muertes: v.muertes, errores, historial: v.historial, clausura: v.clausuradas[v.fin.fuente] ?? null, preguntas: v.respondidas };
 
   function gastar() {
     const s = sospechas(v), j = s.indexOf(Math.max(...s)), c = v.costes;
@@ -69,7 +69,7 @@ export function jugar(semilla, { acierto = 0.65, certeza = 0.6, fuente, nivel = 
 
 export function tanda(n, opciones = {}, desde = 1) {
   const r = Array.from({ length: n }, (_, i) => jugar(desde + i * 7919, opciones)), pc = (f) => +((100 * r.filter(f).length) / n).toFixed(1), media = (k) => +(suma(r.map((x) => x[k])) / n).toFixed(1);
-  return { gana: pc((x) => x.gana), muertes: pc((x) => x.motivo === "muertes"), descontrol: pc((x) => x.motivo === "descontrol"), tiempo: pc((x) => x.motivo === "tiempo"), dias: media("dias"), fallecidos: media("muertes"), conError: pc((x) => x.errores > 0) };
+  return { gana: pc((x) => x.gana), muertes: pc((x) => x.motivo === "muertes"), descontrol: pc((x) => x.motivo === "descontrol"), tiempo: pc((x) => x.motivo === "tiempo"), dias: media("dias"), preguntas: media("preguntas"), cierre: +(suma(r.map((x) => x.clausura ?? 0)) / Math.max(1, r.filter((x) => x.clausura).length)).toFixed(1), fallecidos: media("muertes"), conError: pc((x) => x.errores > 0) };
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {

@@ -53,16 +53,16 @@ async function empezar() {
   }
   function inicio() { const g = leer(), a = g && motor.vista(g); return P.inicioHTML(a && !a.fin ? a : null, a ?? {}); }
   function contar() {
-    const fin = Date.now() + SEGUNDOS * 1000, mecha = carta.querySelector(".mecha i");
+    const fin = Date.now() + SEGUNDOS * 1000, reloj = $("#reloj");
     const paso = () => {
-      const s = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
-      $("#reloj").textContent = `${s} s`; mecha.style.width = `${(s / SEGUNDOS) * 100}%`; carta.classList.toggle("prisa", s <= 10);
+      const s = Math.max(0, (fin - Date.now()) / 1000);
+      P.ponerReloj(reloj, s, SEGUNDOS);
       if (!s) jugar({ tipo: "responder", opcion: null });
     };
-    cuenta = setInterval(paso, 250); paso();
+    cuenta = setInterval(paso, 100); paso();
   }
 
-  function pintar() { carta.classList.remove("prisa"); tablero.pintar(encima === "inicio" ? VACIA : enPlano()); pintarHoja(); pintarCarta(); }
+  function pintar() { tablero.pintar(encima === "inicio" ? VACIA : enPlano()); pintarHoja(); pintarCarta(); }
   function jugar(accion) {
     try { G = motor.aplicar(G, { ...accion, id: crypto.randomUUID?.() ?? String(Math.random()) }); } catch (e) { if (!(e instanceof Prohibido)) throw e; $("#ficha").insertAdjacentHTML("afterbegin", '<div class="aviso"></div>'); $("#ficha .aviso").textContent = e.message; return; }
     v = motor.vista(G); encima = ["caso", "abasto", "medida", "clausurar"].includes(accion.tipo) ? "escena" : null; paso = 0; guardar(G); pintar();

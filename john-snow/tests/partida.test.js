@@ -136,7 +136,7 @@ test("cada acción tiene su escena, con la casa o la fuente que toca", () => {
   const [v, h] = ver({ tipo: "caso" }), casa = soho.domicilios.find((d) => d.id === v.ultimo.casas[0]);
   assert.ok(h.includes(soho.calles.find((c) => c.id === casa.calle).nombre) && h.includes(v.casos.at(-v.ultimo.casas.length).nombre));
   for (const c of soho.calles) assert.ok(ver({ tipo: "abasto", calle: c.id })[1].includes(c.nombre));
-  for (const cual of ["higiene", "asistencia", "agua"]) assert.match(ver({ tipo: "medida", cual })[1], /1[268] % menos/);
+  for (const cual of ["higiene", "asistencia", "agua"]) assert.match(ver({ tipo: "medida", cual })[1], /(35|20|18) % menos/);
   assert.match(ver({ tipo: "clausurar", fuente: "dean" })[1], /CLAUSURADA/);
   assert.equal(ver({ tipo: "clausurar", fuente: "dean" })[1].replaceAll("Dean", ""), ver({ tipo: "clausurar", fuente: "king" })[1].replaceAll("King", ""), "la escena no delata si se acertó");
 });

@@ -30,7 +30,10 @@ export function fichaHTML(sel, vista, soho) {
     return cartas.length ? `<h2>Cartas de excepción</h2><ul class="cartas">${cartas.map((c) => `<li>${cartaHTML(c, soho)}</li>`).join("")}</ul>`
       : '<h2>Elige algo en el plano</h2><p class="tenue">Toca un caso, una fuente o una calle para ver su ficha. Aquí se guardarán también las cartas de excepción.</p>';
   }
-  const reparto = (calle) => repartoHTML(vista.abasto[calle], soho);
+  const reparto = (calle) => {
+    const hoy = vista.abastoHoy?.[calle];
+    return `${repartoHTML(vista.abasto[calle], soho)}${hoy ? `<p class="tenue">Desde la clausura</p>${hoy.length ? repartoHTML(hoy, soho) : "<p>No le queda ninguna fuente.</p>"}` : ""}`;
+  };
   if (sel.tipo === "casa") {
     const d = buscar(soho.domicilios, sel.id), calle = buscar(soho.calles, d.calle), cs = vista.casos.filter((c) => c.domicilio === sel.id);
     return `<h2>${esc(calle.nombre)}, ${d.num}</h2><ul class="casos">${cs.map((c) => `<li><b>${esc(c.nombre)}</b>, ${plural(c.edad, "año", "años")}<br><span class="tenue">${c.oficio ? `Trabajaba en ${esc(c.oficio)}. ` : ""}Falleció el día&nbsp;${c.dia}.</span></li>`).join("")}</ul>
