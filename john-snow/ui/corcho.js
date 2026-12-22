@@ -15,8 +15,8 @@ export function corchoHTML(v, soho) {
   for (const c of v.casos) porCalle.set(calleDe.get(c.domicilio), (porCalle.get(calleDe.get(c.domicilio)) ?? 0) + 1);
   const nombre = (id) => soho.calles.find((c) => c.id === id).nombre, orden = [...porCalle].sort((a, b) => b[1] - a[1]);
   const fuentes = soho.fuentes.map((f, i) => {
-    const dia = v.clausuradas[f.id], estado = dia ? `Clausurada, día ${dia}` : sanas.has(f.id) ? "Descartada" : "";
-    return `<button type="button" class="nota sospechosa${estado ? " tachada" : ""}" style="--giro:${giro(i)}deg" data-hacer="verFuente" data-fuente="${f.id}"><i class="chincheta"></i>${PLUMA}<b>${esc(corto(f.nombre))}</b><span>${estado}</span></button>`;
+    const dia = v.clausuradas[f.id], estado = dia ? `Clausurada, día ${dia}` : sanas.has(f.id) ? "Descartada" : "", marca = !estado && v.cuaderno[f.id];
+    return `<button type="button" class="nota sospechosa${estado ? " tachada" : ""}" style="--giro:${giro(i)}deg" data-hacer="verFuente" data-fuente="${f.id}"><i class="chincheta"></i>${PLUMA}<b>${esc(corto(f.nombre))}</b><span>${marca ? `¿${marca[0].toUpperCase()}${marca.slice(1)}?` : estado}</span></button>`;
   }).join("");
   const notas = [
     // La muerte lejana va la primera, cerca de las fuentes, para que su hilo tape menos.

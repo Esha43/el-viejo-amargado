@@ -215,6 +215,25 @@ fieldset input:focus-visible + span { outline: 3px solid var(--azul); outline-of
 #reloj.prisa svg { animation: tictac .5s steps(2, jump-none) infinite alternate; }
 @keyframes tictac { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 @media (prefers-reduced-motion: reduce) { #reloj.prisa svg { animation: none; } }
+/* Sala de móviles */
+#hoja header #abrir-sala { min-height: 0; padding: 2px 0; border-color: transparent; font-size: .92em; }
+#abrir-sala[hidden], #votos[hidden] { display: none; }
+#abrir-sala:disabled { text-decoration: none; }
+.entrada { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: calc(var(--u) * 2); }
+.qr { width: max(150px, calc(var(--u) * 19)); display: block; border: 1px solid var(--tinta); }
+.direccion { font-weight: 700; overflow-wrap: anywhere; margin-bottom: .8em; }
+.codigo { font: 400 max(48px, calc(var(--u) * 5.5))/1 var(--titulo); letter-spacing: .12em; }
+.gente { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.gente li { background: var(--ficha); border: 1px solid var(--linea); padding: 2px 4px 2px 12px; display: flex; align-items: center; gap: 6px; }
+.gente li:not(:has(button)) { padding: 8px 12px; }
+.gente .fuera { color: var(--tenue); border-style: dashed; }
+.quien { display: flex; flex-wrap: wrap; gap: 5px 8px; }
+.quien span { border: 1px dashed var(--linea); color: var(--tenue); padding: 1px 10px; border-radius: 3px; }
+.quien .ya { background: #dfe3c2; border: 1px solid #4c5530; color: var(--tinta); }
+.quien i { font-size: .82em; }
+.votos { display: grid; gap: 4px; font-size: .88em; border-top: 1px solid var(--linea); padding-top: 8px; }
+#votos { grid-area: 2 / 1; z-index: 2; align-self: end; justify-self: center; margin-bottom: 22px; max-width: min(56%, 46em); background: var(--hoja); border: 1px solid var(--tinta); padding: 10px 16px; display: grid; gap: 4px; font-size: max(15px, calc(var(--u) * 1.25)); box-shadow: 0 6px 16px #2f221766; }
+.opciones small { color: var(--tenue); font-weight: 400; font-size: .85em; margin-left: .8em; }
 .resultado { font-family: var(--titulo); font-size: 1.35em; }
 .excepcion { background: var(--ficha); border: 1px solid var(--linea); padding: 9px 14px; }
 a { color: var(--azul); }
@@ -248,6 +267,8 @@ button.peligro:hover:not(:disabled) { background: #6d1414; }
   #carta form { gap: 14px; }
   #estado { gap: 14px; }
   #estado > div { padding-top: 14px; }
+  .entrada { gap: 16px; }
+  #votos { position: fixed; left: 8px; right: 8px; bottom: 8px; max-width: none; margin: 0; }
   .escala { left: 14px; bottom: 14px; font-size: 13px; padding: 3px 8px 6px; }
   .zoom { right: 14px; bottom: 14px; display: flex; }
   .zoom button { width: 44px; height: 44px; margin: 0 0 0 -1px; }
