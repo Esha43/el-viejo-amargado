@@ -69,17 +69,36 @@ export function escenaHTML(v, soho, paso = 0) {
 }
 
 const opcion = (nombre, valor, texto, marcado) => `<label><input type="radio" name="${nombre}" value="${valor}"${marcado ? " checked" : ""}><span>${texto}</span></label>`;
-/** @param [movil] texto del botón que abre la sala. En el propio móvil no se pone. */
-export function inicioHTML(guardada, ultimo = {}, movil = "") {
-  const n = ultimo.nivel ?? "adulto", d = ultimo.dificultad ?? "normal";
+/** Cuántas partidas a medias caben en la portada. El resto está en la pantalla de equipos. */
+const EN_PORTADA = 4;
+/**
+ * La portada. También la enseña el móvil del portavoz.
+ * @param equipos [{id, nombre, nivel, dificultad, reloj}], primero el último que jugó
+ * @param guardadas [{id, equipo, dia}], partidas a medias
+ * @param [tele] textos de los botones que solo tiene la tele: {movil}
+ */
+export function inicioHTML({ equipos = [], guardadas = [] } = {}, tele = null) {
   return `${titulo("Encontrad la fuente contaminada")}<p>El cólera ha llegado al Soho. Responded preguntas para ganar dinero, investigad las muertes y clausurad la fuente correcta antes de que sea tarde.</p>
-    ${guardada ? `<p class="fila">${boton("retomar", `Continuar con ${esc(guardada.equipo)}, día ${guardada.dia}`, 'class="fuerte"')}</p><hr>` : ""}
-    <form id="nueva"><label class="campo">Nombre del equipo<input name="equipo" maxlength="24" autocomplete="off" value="${esc(ultimo.equipo ?? "")}"></label>
+    ${guardadas.length ? `<h3>Seguir una partida</h3><p class="fila">${guardadas.slice(0, EN_PORTADA).map((g, i) => boton("retomar", `${esc(g.equipo)}, día ${g.dia}`, `data-partida="${esc(g.id)}"${i ? "" : ' class="fuerte"'}`)).join("")}</p><hr>` : ""}
+    ${nuevaHTML(equipos, { tele, segunda: guardadas.length > 0 })}`;
+}
+/** El formulario de una partida nueva. Al elegir un equipo se marcan las opciones de su última partida, con `ponerEquipo`. */
+export function nuevaHTML(equipos, { tele = null, segunda = false } = {}) {
+  const u = equipos[0] ?? {}, n = u.nivel ?? "adulto", d = u.dificultad ?? "normal", datos = (e) => esc(JSON.stringify([e.nivel, e.dificultad, e.reloj]));
+  return `<form id="nueva">${equipos.length ? `<fieldset class="chips"><legend>Equipo</legend>${equipos.slice(0, 6).map((e, i) => `<label><input type="radio" name="idEquipo" value="${esc(e.id)}" data-config="${datos(e)}"${i ? "" : " checked"}><span>${esc(e.nombre)}</span></label>`).join("")}${opcion("idEquipo", "", "Otro equipo", false)}<input class="otro" name="equipo" maxlength="24" autocomplete="off" aria-label="Nombre del equipo nuevo" placeholder="Nombre"></fieldset>` : '<label class="campo">Nombre del equipo<input name="equipo" maxlength="24" autocomplete="off"></label>'}
       <fieldset><legend>Preguntas</legend>${opcion("nivel", "nino", "Niño, de 12 a 16 años", n === "nino")}${opcion("nivel", "adulto", "Adulto", n === "adulto")}${opcion("nivel", "familiar", "Familiar, se elige en cada pregunta", n === "familiar")}</fieldset>
       <fieldset><legend>Dificultad</legend>${opcion("dificultad", "facil", "Fácil: 80 fallecimientos", d === "facil")}${opcion("dificultad", "normal", "Normal: 70", d === "normal")}${opcion("dificultad", "dificil", "Difícil: 60", d === "dificil")}</fieldset>
-      <fieldset><legend>Tiempo para responder</legend>${opcion("reloj", "si", "60 segundos", ultimo.reloj !== false)}${opcion("reloj", "no", "Sin reloj", ultimo.reloj === false)}</fieldset>
-      <p class="fila">${movil ? boton("sala", movil) : ""}${boton("nueva", guardada ? "Empezar otra partida" : "Empezar", guardada ? "" : 'class="fuerte"')}</p></form>`;
+      <fieldset><legend>Tiempo para responder</legend>${opcion("reloj", "si", "60 segundos", u.reloj !== false)}${opcion("reloj", "no", "Sin reloj", u.reloj === false)}</fieldset>
+      <p class="fila">${tele ? boton("sala", tele.movil) + boton("equipos", "Equipos y preguntas") : ""}${boton("nueva", segunda ? "Empezar otra partida" : "Empezar", segunda ? "" : 'class="fuerte"')}</p></form>`;
 }
+/** Marca en el formulario lo que ese equipo eligió la última vez. */
+export function ponerEquipo(radio) {
+  if (!radio.dataset.config) return radio.form.elements.equipo.focus();
+  const [nivel, dificultad, reloj] = JSON.parse(radio.dataset.config), f = radio.form.elements;
+  if (nivel) { f.nivel.value = nivel; f.dificultad.value = dificultad; f.reloj.value = reloj === false ? "no" : "si"; }
+}
+/** Lo que pide el formulario, tal como lo espera la tele. */
+export const leerNueva = (form) => { const d = Object.fromEntries(new FormData(form)); return { ...d, reloj: d.reloj === "si" }; };
 
 export function categoriaHTML(v) {
   return `<p class="tenue">Día ${v.dia}. Pregunta ${v.turno} de ${v.turnos}</p>${titulo("¿De qué queréis la pregunta?")}<div class="lista">${CATEGORIAS.map((c) => {
@@ -105,7 +124,7 @@ export function preguntaHTML(v) {
   if (!hecha) return `${cabeza}${lista}`;
   const fallo = `${q.elegida === null ? "Se acabó el tiempo." : "No era esa."}${q.prueba ? " Podéis repetir la prueba otro día." : ""}`;
   const bien = q.prueba ? `¡Conseguís la bomba de ${NOMBRE_CATEGORIA[q.categoria]}!` : `Acierto: ${q.premio} £ más.`;
-  return `${cabeza}${lista}<div class="trofeo">${q.acierto && q.prueba ? bombaSVG(q.categoria, true) : ""}<div><p class="resultado">${q.acierto ? bien : fallo}</p><p>${esc(q.explicacion)} <a href="${esc(q.fuente)}" target="_blank" rel="noopener">Fuente</a></p></div></div>
+  return `${cabeza}${lista}<div class="trofeo">${q.acierto && q.prueba ? bombaSVG(q.categoria, true) : ""}<div><p class="resultado">${q.acierto ? bien : fallo}</p><p>${esc(q.explicacion)} ${q.fuente ? `<a href="${esc(q.fuente)}" target="_blank" rel="noopener">Fuente</a>` : ""}</p></div></div>
     ${q.carta ? `<div class="excepcion"><b>Carta de excepción, para el corcho</b><p></p></div>` : ""}${boton("continuar", "Continuar", 'class="fuerte"')}`;
 }
 /** La carta necesita los nombres de las fuentes, así que se añade aparte. */
@@ -123,11 +142,12 @@ export function clausuraHTML(v, fuente) {
     <p class="fila">${boton("cerrarCarta", "Seguir investigando")}${boton("clausurar", "Clausurar", 'class="peligro"')}</p>`;
 }
 
-export function finHTML(v, soho) {
+/** @param [balance] {ganadas, jugadas} del equipo, con esta partida ya contada */
+export function finHTML(v, soho, balance) {
   const f = soho.fuentes.find((x) => x.id === v.fin.fuente), dia = v.clausuradas[f.id];
   const que = { victoria: "Habéis parado el cólera", muertes: "Han muerto demasiadas personas", descontrol: "La epidemia está fuera de control", tiempo: "Se ha acabado el tiempo" }[v.fin.motivo];
   return `<p class="tenue">Final de la partida, día ${v.dia}</p>${titulo(que)}<p class="grande">La fuente contaminada era la de <b>${esc(f.nombre)}</b>. ${dia ? `La clausurasteis el día ${dia}.` : "No llegasteis a clausurarla."}</p>
-    <p>${plural(v.muertes, "fallecimiento", "fallecimientos")}. ${v.acertadas} de ${plural(v.respondidas, "pregunta acertada", "preguntas acertadas")}. ${plural(v.bombas, "bomba", "bombas")} de cinco.</p>
+    <p>${plural(v.muertes, "fallecimiento", "fallecimientos")}. ${v.acertadas} de ${plural(v.respondidas, "pregunta acertada", "preguntas acertadas")}. ${plural(v.bombas, "bomba", "bombas")} de cinco.${balance ? ` El equipo ${esc(v.equipo)} lleva ${plural(balance.ganadas, "victoria", "victorias")} en ${plural(balance.jugadas, "partida", "partidas")}.` : ""}</p>
     <p class="fila">${boton("verPlano", "Ver el plano resuelto")}${boton("historia", "Lo que ocurrió de verdad")}${boton("salir", "Jugar otra partida", 'class="fuerte"')}</p>`;
 }
 

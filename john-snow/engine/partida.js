@@ -78,6 +78,7 @@ export function crearMotor({ soho, preguntas }) {
       const q = G.pregunta, p = preguntas.find((x) => x.id === q.id), avance = G.progreso[q.categoria];
       q.elegida = opcion; q.correcta = q.orden.indexOf(p.correcta); q.acierto = opcion === q.correcta;
       q.premio = 0; q.carta = null; G.respondidas++;
+      G.respuestas = [...(G.respuestas ?? []), { id: q.id, acierto: q.acierto }]; // para las estadísticas del equipo
       if (q.acierto) {
         G.acertadas++;
         if (q.prueba) { avance.bomba = true; q.carta = carta(G, q.categoria, R); if (q.carta) G.cartas.push(q.carta); }

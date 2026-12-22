@@ -39,7 +39,7 @@ export class Sala {
   /**
    * @param {object} o
    * @param {{token:string, nombre:string}[]} [o.miembros] los de una sala guardada
-   * @param {object} o.juego lo que la sala puede pedir a la partida: `situacion()` → {fase, dia, ...lo que ven los móviles}, `probar(accion)`, `jugar(accion)`, `seguir()`, `nueva(datos)`, `retomar()`, `marcar(fuente, marca)`, `corcho()`
+   * @param {object} o.juego lo que la sala puede pedir a la partida: `situacion()` → {fase, dia, ...lo que ven los móviles}, `probar(accion)`, `jugar(accion)`, `seguir()`, `nueva(datos)`, `retomar(id)`, `marcar(fuente, marca)`, `corcho()`
    * @param {(token:string, mensaje:object)=>void} o.enviar
    * @param {()=>void} o.alCambiar para que la tele se repinte y guarde la sala
    */
@@ -99,7 +99,7 @@ export class Sala {
       else if (msg.t === "cerrar") return this.votos.size ? this.resolver() : undefined;
       else if (msg.t === "seguir") return SE_PASA.includes(fase) ? this.juego.seguir() : undefined;
       else if (msg.t === "nueva") return SIN_PARTIDA.includes(fase) ? this.juego.nueva(msg.datos ?? {}) : undefined;
-      else if (msg.t === "retomar") return fase === "inicio" ? this.juego.retomar() : undefined;
+      else if (msg.t === "retomar") return fase === "inicio" ? this.juego.retomar(msg.id) : undefined;
       else if (msg.t === "corcho") return this.juego.corcho();
       else return;
     } catch (e) {

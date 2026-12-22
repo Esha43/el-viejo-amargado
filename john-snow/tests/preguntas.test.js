@@ -21,13 +21,13 @@ test("banco: cada pregunta está completa y no se repite", () => {
 test("banco: hay bastantes por categoría y nivel, también para las pruebas", () => {
   for (const c of CATEGORIAS) for (const n of NIVELES) {
     const l = banco.filter((p) => p.categoria === c && p.nivel === n && p.estado === "revisada");
-    assert.ok(l.length >= 10 && l.filter((p) => p.dificultad === 2).length >= 3, `${c} ${n}`);
+    assert.ok(l.length >= 30 && l.filter((p) => p.dificultad === 2).length >= 9, `${c} ${n}`);
   }
 });
 
 test("elección: no repite hasta agotar la categoría, y entonces vuelve a la más antigua", () => {
   const R = azar({ azar: 5 }), usadas = [], pedir = () => elegirPregunta(banco, { categoria: "ciencias", nivel: "nino", prueba: false, usadas }, R);
-  const total = banco.filter((p) => p.categoria === "ciencias" && p.nivel === "nino").length;
+  const total = banco.filter((p) => p.categoria === "ciencias" && p.nivel === "nino" && p.estado === "revisada").length;
   for (let i = 0; i < total; i++) usadas.push(pedir().id);
   assert.equal(new Set(usadas).size, total);
   assert.equal(pedir().id, usadas[0]); usadas.push(usadas[0]);
@@ -43,9 +43,10 @@ test("elección: las pruebas son difíciles y las retiradas no salen", () => {
 });
 
 test("elección: lo ya visto sale menos y se olvida con el tiempo", () => {
-  assert.equal(peso(0), 1); assert.equal(peso(1), 0.25);
+  assert.equal(peso(0), 1); assert.ok(peso(1) < 0.1);
   assert.deepEqual(recordar({ a: 1, b: 0.001 }, ["c"]), { a: 0.8, c: 1 });
+  assert.deepEqual(recordar({ a1: 1, b1: 1 }, ["a2"], (id) => id[0]), { a1: 0.8, b1: 1, a2: 1 }, "lo que no ha salido no se olvida");
   const R = azar({ azar: 3 }), l = ["a", "b"].map((id) => ({ id, categoria: "x", nivel: "n", dificultad: 1, estado: "revisada" }));
   let a = 0; for (let i = 0; i < 2000; i++) a += elegirPregunta(l, { categoria: "x", nivel: "n", prueba: false, usadas: [], exposicion: { a: 1 } }, R).id === "a";
-  assert.ok(a > 320 && a < 480, `${a} de 2000, se esperaban unas 400`);
+  assert.ok(a > 70 && a < 170, `${a} de 2000, se esperaban unas 118`);
 });

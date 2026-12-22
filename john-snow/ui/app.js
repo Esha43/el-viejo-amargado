@@ -1,25 +1,54 @@
 // La pantalla de la tele. Une el motor, el tablero, las pantallas y la sala de móviles.
 // Se puede jugar entera desde aquí; los móviles son otra manera de pedir las mismas jugadas.
 import { Tablero } from "./tablero.js";
-import { fichaHTML } from "./fichas.js";
+import { fichaHTML, plural } from "./fichas.js";
 import * as P from "./pantallas.js";
 import { corchoHTML, tenderHilos, pistas } from "./corcho.js";
 import { vitrinaHTML } from "./bombas.js";
 import { sonar, empezarMusica, pararMusica, alternarSonido, hayaSonido } from "./sonido.js";
 import { salaHTML, votosHTML } from "./sala.js";
+import { equiposHTML, preguntasHTML } from "./equipos.js";
 import { Sala } from "../net/sala.js";
 import { RedTele, nuevoCodigo } from "../net/red.js";
 import { crearMotor, Prohibido, VERSION } from "../engine/partida.js";
+import * as Q from "../engine/equipos.js";
+import { exportarEquipos, importarEquipos, exportarCSV, leerPreguntas, falloDe, juntar } from "../engine/archivos.js";
 
 const $ = (s) => document.querySelector(s);
-const CLAVE = "john-snow:partida", SEGUNDOS = 60, CLAVE_SALA = "john-snow:sala", HORAS_SALA = 12;
+const CLAVE = "john-snow:equipos", CLAVE_PREGUNTAS = "john-snow:preguntas", CLAVE_VIEJA = "john-snow:partida", SEGUNDOS = 60, CLAVE_SALA = "john-snow:sala", HORAS_SALA = 12;
 const traer = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r; };
-const guardar = (G) => { try { localStorage.setItem(CLAVE, JSON.stringify(G)); } catch { /* sin sitio o en modo privado: se juega igual, sin guardar */ } };
-const leer = () => { try { const G = JSON.parse(localStorage.getItem(CLAVE)); return G?.version === VERSION ? G : null; } catch { return null; } };
+const nuevoId = () => crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+/** Guarda en el navegador y dice si ha podido. Sin sitio o en modo privado se juega igual, sin guardar. */
+const guardar = (clave, dato) => { try { localStorage.setItem(clave, JSON.stringify(dato)); return true; } catch { return false; } };
+const leer = (clave) => { try { return JSON.parse(localStorage.getItem(clave)); } catch { return null; } };
+/** Excel en Windows guarda los CSV sin UTF-8: si no lo es, se lee con su codificación. */
+const leerTexto = (b) => { try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { return new TextDecoder("windows-1252").decode(b); } };
+function descargar(nombre, texto, tipo) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([texto], { type: tipo })); a.download = nombre;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10e3);
+}
 
 async function empezar() {
-  const [soho, preguntas, base] = await Promise.all([traer("data/soho.json").then((r) => r.json()), traer("data/preguntas.json").then((r) => r.json()), traer("data/soho-base.svg").then((r) => r.text())]);
-  const motor = crearMotor({ soho, preguntas }), carta = $("#carta");
+  const [soho, delJuego, base] = await Promise.all([traer("data/soho.json").then((r) => r.json()), traer("data/preguntas.json").then((r) => r.json()), traer("data/soho-base.svg").then((r) => r.text())]);
+  // El motor lee siempre de `banco`, así que al añadir preguntas se cambia por dentro.
+  let propias = (leer(CLAVE_PREGUNTAS) ?? []).filter((p) => !falloDe(p));
+  const banco = juntar(delJuego, propias), motor = crearMotor({ soho, preguntas: banco }), carta = $("#carta");
+  const cambiarBanco = (nuevas) => { propias = nuevas; banco.splice(0, Infinity, ...juntar(delJuego, propias)); return guardar(CLAVE_PREGUNTAS, propias); };
+  const grupoDe = (id) => { const p = banco.find((x) => x.id === id); return p ? `${p.categoria} ${p.nivel}` : ""; };
+  const sePuedeAbrir = (P) => { try { return P.version === VERSION && Boolean(P.usadas && motor.vista(P)); } catch { return false; } };
+
+  // Los equipos y sus partidas. `donde` dice cuál es la partida abierta; `ficha`, lo que enseña la pantalla de equipos.
+  let D = Q.vacio(), donde = null, ficha = { equipo: null, aviso: null, borrar: null }, guardaBien = true;
+  const guardarEquipos = (N) => { D = N; guardaBien = guardar(CLAVE, D); };
+  function cargarEquipos() {
+    const x = leer(CLAVE); D = x?.version === Q.VERSION_EQUIPOS && Array.isArray(x.equipos) ? x : Q.vacio();
+    // Una partida de una versión anterior del juego, o con una pregunta que ya no existe, no se puede seguir.
+    for (const e of D.equipos) e.partidas = e.partidas.filter((p) => sePuedeAbrir(p.G));
+    const vieja = leer(CLAVE_VIEJA); // hasta la Fase 5 se guardaba una sola partida, sin equipo
+    if (!vieja) return;
+    if (sePuedeAbrir(vieja)) { const x = conEquipo(vieja.equipo); guardarEquipos(Q.guardarPartida(x.D, x.id, { id: nuevoId(), G: vieja, ahora: Date.now(), grupoDe })); }
+    try { localStorage.removeItem(CLAVE_VIEJA); } catch { /* se intentará la próxima vez */ }
+  }
   // `encima` es una pantalla que no depende de la fase: inicio, escena, corcho, clausura, historia o plano. `paso` es la casa de la escena.
   let G = null, v = null, sel = null, encima = "inicio", cuenta = 0, paso = 0, antes = null, marcador = "";
   // La sala de móviles, si está abierta. `red` es el estado de la conexión; `quien`, lo que votó cada persona en la última pregunta.
@@ -75,8 +104,8 @@ async function empezar() {
   function pintarCarta() {
     clearInterval(cuenta);
     if (!encima && v.fase === "pregunta") empezarMusica(); else pararMusica();
-    const html = encima === "inicio" ? inicio() : encima === "corcho" ? corchoHTML(v, soho) : encima === "sala" ? panelSala() : encima === "escena" ? P.escenaHTML(v, soho, paso) : encima === "clausura" ? P.clausuraHTML(v, fuenteElegida()) : encima === "historia" ? P.historiaHTML() : encima === "plano" ? ""
-      : { categoria: () => P.categoriaHTML(v), nivel: () => P.nivelHTML(v), pregunta: () => P.preguntaHTML(v), respuesta: () => P.conCarta(P.preguntaHTML(v), v, soho), acciones: () => "", parte: () => P.parteHTML(v), fin: () => P.finHTML(v, soho) }[v.fase]();
+    const html = encima === "inicio" ? inicio() : encima === "corcho" ? corchoHTML(v, soho) : encima === "sala" ? panelSala() : encima === "equipos" ? equiposHTML({ equipos: Q.recientes(D), elegido: Q.equipoDe(D, ficha.equipo), banco, borrar: ficha.borrar, aviso: ficha.aviso ?? (guardaBien ? null : { mal: true, texto: "Este navegador no deja guardar. Al cerrar la página se perderán los equipos: guardadlos en un archivo." }) }) : encima === "preguntas" ? preguntasHTML({ banco, propias: propias.length, aviso: ficha.aviso }) : encima === "escena" ? P.escenaHTML(v, soho, paso) : encima === "clausura" ? P.clausuraHTML(v, fuenteElegida()) : encima === "historia" ? P.historiaHTML() : encima === "plano" ? ""
+      : { categoria: () => P.categoriaHTML(v), nivel: () => P.nivelHTML(v), pregunta: () => P.preguntaHTML(v), respuesta: () => P.conCarta(P.preguntaHTML(v), v, soho), acciones: () => "", parte: () => P.parteHTML(v), fin: () => P.finHTML(v, soho, Q.estadisticas(Q.equipoDe(D, donde.equipo), banco)) }[v.fase]();
     carta.classList.toggle("corcho", encima === "corcho"); carta.hidden = !html; carta.innerHTML = html; carta.scrollTop = 0;
     if (html) carta.focus({ preventScroll: true });
     if (encima === "corcho") { tenderHilos(carta); document.fonts?.ready.then(() => encima === "corcho" && tenderHilos(carta)); }
@@ -84,7 +113,12 @@ async function empezar() {
     finReloj = 0; if (!encima && v.fase === "pregunta" && v.reloj) contar();
     pintarVotos();
   }
-  function inicio() { const g = leer(), a = g && motor.vista(g); return P.inicioHTML(a && !a.fin ? a : null, a ?? {}, sala ? "Ver la sala" : "Jugar con móviles"); }
+  /** Lo que necesita la portada, en la tele y en el móvil del portavoz. */
+  const portada = () => ({
+    equipos: Q.recientes(D).slice(0, 6).map((e) => ({ id: e.id, nombre: e.nombre, ...e.config })),
+    guardadas: Q.aMedias(D).slice(0, 4).map((p) => ({ id: p.id, equipo: p.equipo.nombre, dia: p.G.ronda })),
+  });
+  const inicio = () => P.inicioHTML(portada(), { movil: sala ? "Ver la sala" : "Jugar con móviles" });
   function contar() {
     const fin = finReloj = Date.now() + SEGUNDOS * 1000, reloj = $("#reloj"); let ultimo = SEGUNDOS;
     const paso = () => {
@@ -99,30 +133,47 @@ async function empezar() {
   function pintar() { tablero.pintar(encima === "inicio" ? VACIA : enPlano()); pintarHoja(); pintarCarta(); }
   function jugar(accion) {
     if (accion.tipo === "responder") quien = sala ? [0, 1, 2, 3].map((o) => sala.quienes((a) => a.opcion === o)) : [];
-    try { G = motor.aplicar(G, { ...accion, id: crypto.randomUUID?.() ?? String(Math.random()) }); } catch (e) { if (!(e instanceof Prohibido)) throw e; $("#ficha").insertAdjacentHTML("afterbegin", '<div class="aviso"></div>'); $("#ficha .aviso").textContent = e.message; return; }
-    v = motor.vista(G); encima = ["caso", "abasto", "medida", "clausurar"].includes(accion.tipo) ? "escena" : null; paso = 0; guardar(G); pintar(); ambientar(accion);
+    try { G = motor.aplicar(G, { ...accion, id: nuevoId() }); } catch (e) { if (!(e instanceof Prohibido)) throw e; $("#ficha").insertAdjacentHTML("afterbegin", '<div class="aviso"></div>'); $("#ficha .aviso").textContent = e.message; return; }
+    v = motor.vista(G); encima = ["caso", "abasto", "medida", "clausurar"].includes(accion.tipo) ? "escena" : null; paso = 0; apuntar(); pintar(); ambientar(accion);
     if (accion.tipo === "caso") tablero.elegir({ tipo: "casa", id: v.ultimo.casas[0] }, true);
     if (v.fase === "fin") tablero.elegir({ tipo: "fuente", id: v.fin.fuente });
     sala?.nuevaDecision();
   }
-  function entrar(partida) { G = partida; v = motor.vista(G); sel = null; encima = null; guardar(G); tablero.elegir(null); tablero.zoom(0); pintar(); sala?.nuevaDecision(); }
-  const empezarPartida = ({ equipo, nivel, dificultad, reloj }) => entrar(motor.crear({ equipo, nivel, dificultad, reloj: Boolean(reloj) }));
+  function entrar(partida) { G = partida; v = motor.vista(G); sel = null; encima = null; apuntar(); tablero.elegir(null); tablero.zoom(0); pintar(); sala?.nuevaDecision(); }
+  /** Guarda la partida abierta en su equipo. */
+  function apuntar() { if (donde && Q.equipoDe(D, donde.equipo)) guardarEquipos(Q.guardarPartida(D, donde.equipo, { id: donde.partida, G, ahora: Date.now(), grupoDe })); }
+  /** El equipo con ese nombre, creado si hace falta. */
+  function conEquipo(nombre) {
+    const e = Q.porNombre(D, nombre); if (e) return { D, id: e.id };
+    const id = nuevoId(); return { D: Q.crearEquipo(D, { id, nombre, ahora: Date.now() }), id };
+  }
+  /** Empieza una partida. Lanza `Prohibido` si no se puede. */
+  function empezarPartida({ idEquipo, equipo, nivel, dificultad, reloj }) {
+    const x = Q.equipoDe(D, idEquipo) ? { D, id: idEquipo } : conEquipo(equipo), e = Q.equipoDe(x.D, x.id);
+    if (e.partidas.length >= Q.MAX_PARTIDAS) throw new Prohibido(`${e.nombre} ya tiene ${Q.MAX_PARTIDAS} partidas a medias. Borrad una en «Equipos y preguntas», en la tele.`);
+    const nueva = motor.crear({ equipo: e.nombre, nivel, dificultad, reloj: Boolean(reloj), exposicion: Q.exposicionDe(e) });
+    guardarEquipos(x.D); donde = { equipo: x.id, partida: nuevoId() }; entrar(nueva);
+  }
+  function retomar(id) {
+    const p = Q.aMedias(D).find((x) => x.id === id); if (!p) return pintarCarta();
+    donde = { equipo: p.equipo.id, partida: id }; entrar(p.G);
+  }
 
   // ---- Sala de móviles
-  const abrirCapa = (cual) => { if (!["corcho", "sala"].includes(encima)) antes = encima; encima = cual; pintarCarta(); };
-  /** Lo que ven los móviles y en qué punto está la partida, sin contar el corcho ni la sala, que son solo de la tele. */
+  // Pantallas que solo son de la tele: mientras están abiertas, los móviles siguen donde estaban.
+  const CAPAS = ["corcho", "sala", "equipos", "preguntas"];
+  const abrirCapa = (cual) => { if (!CAPAS.includes(encima)) antes = encima; encima = cual; pintarCarta(); };
+  /** Lo que ven los móviles y en qué punto está la partida. */
   function situacion() {
-    const c = ["corcho", "sala"].includes(encima) ? antes : encima, fase = c === "inicio" || !v ? "inicio" : c === "escena" ? "escena" : v.fase;
+    const c = CAPAS.includes(encima) ? antes : encima, fase = c === "inicio" || !v ? "inicio" : c === "escena" ? "escena" : v.fase;
     const s = { fase, dia: fase === "inicio" ? 1 : v.dia, vista: fase === "inicio" ? null : v, queda: finReloj ? Math.max(0, finReloj - Date.now()) : null };
-    if (!["inicio", "fin"].includes(fase)) return s;
-    const g = leer(), a = g && motor.vista(g);
-    return { ...s, guardada: a && !a.fin ? { equipo: a.equipo, dia: a.dia } : null, config: a && { equipo: a.equipo, nivel: a.nivel, dificultad: a.dificultad, reloj: a.reloj } };
+    return ["inicio", "fin"].includes(fase) ? { ...s, ...portada() } : s;
   }
   const juego = {
-    situacion, jugar, nueva: empezarPartida, probar: (accion) => { motor.aplicar(G, accion); }, retomar: () => pedir.retomar(),
+    situacion, jugar, nueva: empezarPartida, probar: (accion) => { motor.aplicar(G, accion); }, retomar,
     seguir: () => { if (situacion().fase !== "escena") return jugar({ tipo: "continuar" }); encima = "escena"; pedir.seguirEscena(); },
     // Sin repintar la pregunta, para que el reloj no vuelva a empezar.
-    marcar: (fuente, marca) => { if (!G) return; G = motor.aplicar(G, { tipo: "marcar", fuente, marca }); v = motor.vista(G); guardar(G); if (encima === "corcho") pintarCarta(); sala.emitir(); },
+    marcar: (fuente, marca) => { if (!G) return; G = motor.aplicar(G, { tipo: "marcar", fuente, marca }); v = motor.vista(G); apuntar(); if (encima === "corcho") pintarCarta(); sala.emitir(); },
     corcho: () => { if (v && !["inicio", "pregunta"].includes(situacion().fase)) pedir.corcho(); },
   };
   const urlMovil = () => { const u = new URL("movil.html", location.href), p = new URLSearchParams(location.search).get("peer"); u.search = `?sala=${codigo}${p ? `&peer=${encodeURIComponent(p)}` : ""}`; return u.href; };
@@ -155,8 +206,8 @@ async function empezar() {
   }
 
   const pedir = {
-    nueva: () => { const d = Object.fromEntries(new FormData($("#nueva"))); empezarPartida({ ...d, reloj: d.reloj === "si" }); },
-    retomar: () => { const g = leer(); if (g) entrar(g); },
+    nueva: () => { try { empezarPartida(P.leerNueva($("#nueva"))); } catch (e) { if (!(e instanceof Prohibido)) throw e; avisarEnEquipos(e.message); } },
+    retomar: (b) => retomar(b.dataset.partida),
     elegirCategoria: (b) => jugar({ tipo: "elegirCategoria", categoria: b.dataset.categoria }),
     elegirNivel: (b) => jugar({ tipo: "elegirNivel", nivel: b.dataset.nivel }),
     responder: (b) => jugar({ tipo: "responder", opcion: +b.dataset.opcion }),
@@ -181,22 +232,63 @@ async function empezar() {
     verFuente: (b) => { const id = b.dataset.fuente; pedir.cerrarCorcho(); tablero.elegir({ tipo: "fuente", id }, true); },
     pedirClausura: () => { encima = "clausura"; pintarCarta(); }, cerrarCarta: () => { encima = null; pintar(); }, clausurar: () => jugar({ tipo: "clausurar", fuente: sel.id }),
     verPlano: () => { encima = "plano"; pintar(); }, historia: () => { encima = "historia"; pintarCarta(); }, volverFin: () => { encima = null; pintar(); },
-    salir: () => { encima = "inicio"; sel = null; tablero.elegir(null); pintar(); sala?.nuevaDecision(); },
+    equipos: () => { ficha = { ...ficha, equipo: Q.equipoDe(D, ficha.equipo)?.id ?? Q.recientes(D)[0]?.id, aviso: null, borrar: null }; abrirCapa("equipos"); },
+    preguntas: () => { ficha.aviso = null; abrirCapa("preguntas"); }, volverInicio: () => pedir.cerrarCorcho(),
+    verEquipo: (b) => mostrar({ equipo: b.dataset.equipo, borrar: null, aviso: null }), pedirBorrar: (b) => mostrar({ borrar: b.dataset.que }), noBorrar: () => mostrar({ borrar: null }),
+    borrarPartida: (b) => { guardarEquipos(Q.borrarPartida(D, ficha.equipo, b.dataset.partida, Date.now(), grupoDe)); mostrar({ borrar: null, aviso: { texto: "Partida borrada." } }); },
+    borrarEquipo: () => { guardarEquipos(Q.borrarEquipo(D, ficha.equipo)); mostrar({ equipo: Q.recientes(D)[0]?.id, borrar: null, aviso: { texto: "Equipo borrado." } }); },
+    exportarEquipos: () => descargar(`john-snow-equipos-${hoy()}.json`, exportarEquipos(D.equipos), "application/json"),
+    exportarPreguntas: () => descargar("john-snow-preguntas.json", JSON.stringify(banco, null, 1), "application/json"),
+    exportarCSV: () => descargar("john-snow-preguntas.csv", exportarCSV(banco), "text/csv"),
+    quitarPropias: () => { cambiarBanco([]); quitarRotas(); mostrar({ aviso: { texto: "Quedan solo las preguntas del juego." } }); },
+    salir: () => { encima = "inicio"; donde = null; sel = null; tablero.elegir(null); pintar(); sala?.nuevaDecision(); },
   };
+  const hoy = () => new Date().toLocaleDateString("sv"); // año-mes-día
+  const mostrar = (cambios) => { Object.assign(ficha, cambios); pintarCarta(); sala?.emitir(); };
+  const avisarEnEquipos = (texto) => { pedir.equipos(); mostrar({ aviso: { mal: true, texto } }); };
+  /** Las partidas a medias que se han quedado sin su pregunta no se pueden seguir. */
+  const quitarRotas = () => guardarEquipos({ ...D, equipos: D.equipos.map((e) => ({ ...e, partidas: e.partidas.filter((p) => sePuedeAbrir(p.G)) })) });
+  const abrirArchivo = {
+    importarEquipos(texto) {
+      const { D: N, resumen: r } = importarEquipos(D, texto, sePuedeAbrir); guardarEquipos(N);
+      const partes = [[r.nuevos, "nuevo", "nuevos"], [r.actualizados, "puesto al día", "puestos al día"], [r.iguales, "sin cambios", "sin cambios"]].filter(([n]) => n).map(([n, a, b]) => plural(n, a, b));
+      return { equipo: Q.equipoDe(D, ficha.equipo)?.id ?? Q.recientes(D)[0]?.id, aviso: { texto: `Equipos: ${partes.join(", ") || "ninguno"}.${r.perdidas ? ` No se han podido traer ${plural(r.perdidas, "partida", "partidas")} a medias.` : ""}` } };
+    },
+    importarPreguntas(texto) {
+      const { buenas, fallos } = leerPreguntas(texto), delBanco = new Map(banco.map((p) => [p.id, JSON.stringify(p)]));
+      // Quien edita el CSV del juego lo trae entero: solo cuentan las que han cambiado.
+      const nuevas = buenas.filter((p) => !(delBanco.has(p.id) && iguales(p, JSON.parse(delBanco.get(p.id))))), bien = cambiarBanco(juntar(propias, nuevas)); quitarRotas();
+      return { aviso: { mal: !bien || (!nuevas.length && fallos.length > 0), texto: `${nuevas.length === 1 ? "Una pregunta añadida o cambiada" : `${nuevas.length} preguntas añadidas o cambiadas`}.${bien ? "" : " No caben en este navegador: se perderán al cerrar la página."}${fallos.length ? ` ${fallos.length === 1 ? "Una tiene un fallo y no se ha añadido" : `${fallos.length} tienen fallos y no se han añadido`}:` : ""}`, lista: fallos.slice(0, 8) } };
+    },
+  };
+  const iguales = (a, b) => ["categoria", "nivel", "dificultad", "enunciado", "explicacion", "fuente", "estado"].every((k) => a[k] === b[k]) && a.respuestas[a.correcta] === b.respuestas[b.correcta] && a.respuestas.every((r) => b.respuestas.includes(r)) && a.etiquetas.join() === b.etiquetas.join();
+  carta.addEventListener("change", async (e) => {
+    if (e.target.name === "idEquipo") return P.ponerEquipo(e.target);
+    const que = e.target.dataset.abrir, archivo = e.target.files?.[0]; if (!que || !archivo) return;
+    let r; try { r = abrirArchivo[que](leerTexto(await archivo.arrayBuffer())); } catch (x) { if (!(x instanceof Q.NoSePuede)) throw x; r = { aviso: { mal: true, texto: x.message } }; }
+    mostrar(r);
+  });
+  carta.addEventListener("submit", (e) => {
+    e.preventDefault(); if (e.target.id !== "renombrar") return;
+    try { guardarEquipos(Q.renombrar(D, ficha.equipo, new FormData(e.target).get("nombre"), Date.now())); mostrar({ aviso: { texto: "Nombre cambiado." } }); } catch (x) { if (!(x instanceof Q.NoSePuede)) throw x; mostrar({ aviso: { mal: true, texto: x.message } }); }
+  });
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-hacer]"); if (b && !b.disabled) pedir[b.dataset.hacer](b); });
   $("#salir").onclick = pedir.salir;
   carta.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && e.target.name === "equipo") { e.preventDefault(); return pedir.nueva(); }
+    if (e.target.matches("input, select")) return;
     const n = "1234".indexOf(e.key);
     if (n >= 0 && v?.fase === "pregunta" && !encima) carta.querySelector(`[data-opcion="${n}"]`).click();
     if (e.key === "Enter" && e.target === carta && encima === "escena") { e.preventDefault(); pedir.seguirEscena(); }
-    if (e.key === "Escape" && ["corcho", "sala"].includes(encima)) pedir.cerrarCorcho();
+    if (e.key === "Escape" && CAPAS.includes(encima)) pedir.cerrarCorcho();
     if (e.key === "Escape" && encima === "clausura") pedir.cerrarCarta();
   });
   addEventListener("resize", () => encima === "corcho" && tenderHilos(carta));
   // Al cambiar de pestaña o apagar la pantalla, la música se calla.
   document.addEventListener("visibilitychange", () => { if (document.hidden) return pararMusica(); despierta(); if (v && !encima && v.fase === "pregunta") empezarMusica(); });
-  pintarSonido();
+  // Si el juego está abierto en otra pestaña, no se pisan los equipos.
+  addEventListener("storage", (e) => { const x = e.key === CLAVE && leer(CLAVE); if (x) D = x; });
+  pintarSonido(); cargarEquipos();
   // Si la tele se recarga, la sala vuelve con el mismo código y los móviles entran solos.
   let anterior = null; try { anterior = JSON.parse(localStorage.getItem(CLAVE_SALA)); } catch { /* como si no hubiera */ }
   if (anterior?.codigo && Date.now() - anterior.hora < HORAS_SALA * 3600e3) abrirSala(anterior);

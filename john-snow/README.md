@@ -2,7 +2,7 @@
 
 Juego de mesa cooperativo sobre el brote de cólera del Soho de Londres en 1854. JavaScript sin dependencias ni compilación.
 
-- `engine/`: reglas, sin pantallas. `partida.js` recibe una partida y una jugada y devuelve la partida siguiente. La pantalla solo usa `vista()`, que no lleva secretos. Los números ajustables están en `reglas.js`. `epidemia.js` lleva los contagios por calles y se puede probar por separado.
+- `engine/`: reglas, sin pantallas. `partida.js` recibe una partida y una jugada y devuelve la partida siguiente. La pantalla solo usa `vista()`, que no lleva secretos. Los números ajustables están en `reglas.js`. `equipos.js` lleva los equipos guardados y `archivos.js` lo que se importa y se exporta. `epidemia.js` lleva los contagios por calles y se puede probar por separado.
 - `data/`: plano (ver `LICENCIA.md`) y preguntas.
 - `ui/`: tablero, fichas, pantallas, escenas de las acciones (`estampas.js`), corcho de pistas (`corcho.js`), bombas de colección (`bombas.js`) y sonido generado al momento (`sonido.js`).
 - `net/`: la sala de móviles. `sala.js` es solo lógica (portavoz, votos, qué puede pedir cada móvil) y se prueba sin red. `red.js` es la conexión, con PeerJS. `peerjs.min.js` (PeerJS 1.5.4) y `qrcode.js` (qrcode-generator 2.0.4) son bibliotecas de terceros con licencia MIT.
@@ -21,6 +21,16 @@ La tele abre `index.html` y pulsa «Jugar con móviles»; los móviles escanean 
 
 Para probar sin ese servicio: `npx peerjs --port 9000 --path /` y abrir `index.html?peer=localhost:9000`.
 
+## Equipos
+
+La tele guarda en su navegador (`localStorage`, clave `john-snow:equipos`) todos los equipos. Cada uno tiene su nombre, hasta cinco partidas a medias, sus resultados y su historial de preguntas. No se comparte nada entre equipos ni sale del aparato, salvo que se guarde en un archivo desde «Equipos y preguntas».
+
+- Al terminar o borrar una partida, cada pregunta usada suma 1 a su exposición `e`, y las demás de su categoría y nivel la bajan un 20 %. El peso para volver a salir es `1/(1+e)⁴`. Con 30 preguntas por grupo, en la segunda partida se repite cerca del 1 % y en la tercera, el 6 %; a partir de la quinta ya se han visto casi todas.
+- Al importar equipos, si uno ya está, queda la copia que jugó hace menos. Lo que no tiene la forma esperada se rechaza.
+- La partida única que se guardaba hasta la Fase 5 pasa sola a su equipo.
+
 ## Preguntas
+
+Hay 300, 30 por categoría y nivel. Se pueden añadir otras en JSON o CSV desde «Equipos y preguntas». El CSV lleva las columnas `id`, `categoria`, `nivel`, `dificultad`, `enunciado`, `respuesta_correcta`, `respuesta_2` a `respuesta_4`, `explicacion`, `fuente`, `etiquetas` y `estado`; las obligatorias son de `categoria` a `respuesta_4`. Las añadidas se guardan en ese navegador, y con el mismo `id` sustituyen a la del juego.
 
 Cada una lleva categoría, nivel (`nino` o `adulto`), dificultad (1 normal, 2 para las pruebas de las bombas de colección), cuatro respuestas, la posición de la correcta, explicación, fuente y estado. Solo salen las que están en estado `revisada`. Una partida usa un solo nivel o el modo familiar, en el que el equipo elige Niño o Adulto antes de cada pregunta. Para retirar una, cambia su estado a `retirada`.

@@ -1,11 +1,15 @@
 // Elección de preguntas: salen más las que el grupo ha visto menos.
 import { pesado } from "./azar.js";
 export const OLVIDO = 0.8;
-/** Peso de una pregunta según lo vista que esté. */
-export const peso = (exposicion = 0) => 1 / (1 + exposicion) ** 2;
-/** Actualiza la exposición al acabar una partida: lo antiguo se olvida poco a poco y lo usado suma. */
-export function recordar(exposicion, usadas) {
-  const r = Object.fromEntries(Object.entries(exposicion).map(([id, e]) => [id, e * OLVIDO]).filter(([, e]) => e > 0.01));
+/** Peso de una pregunta según lo vista que esté. Con 30 por grupo y el exponente 4, casi no se repite ninguna en las tres primeras partidas; con 2 se repetía una de cada cinco en la tercera. */
+export const peso = (exposicion = 0) => 1 / (1 + exposicion) ** 4;
+/**
+ * Actualiza la exposición al acabar una partida: lo antiguo se olvida poco a poco y lo usado suma.
+ * `grupoDe(id)` dice la categoría y el nivel de cada pregunta. Solo se olvida en los grupos que han salido, para que jugar en Adulto no borre lo visto en Niño.
+ */
+export function recordar(exposicion, usadas, grupoDe = () => "") {
+  const tocados = new Set(usadas.map(grupoDe));
+  const r = Object.fromEntries(Object.entries(exposicion).map(([id, e]) => [id, tocados.has(grupoDe(id)) ? e * OLVIDO : e]).filter(([, e]) => e > 0.01));
   for (const id of usadas) r[id] = (r[id] ?? 0) + 1;
   return r;
 }
