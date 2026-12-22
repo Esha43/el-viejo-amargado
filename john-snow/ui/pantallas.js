@@ -32,7 +32,7 @@ export function estadoHTML(v) {
     <div>${curvaSVG(v.historial, v.dias)}<p>Hay <b>${plural(v.enfermos, "persona enferma", "personas enfermas")}</b>${rumbo}.${v.fin ? "" : ` Con ${v.limiteEnfermos} se pierde.`} ${v.fin ? "El plano enseña todos los fallecimientos." : v.porDescubrir ? `${v.porDescubrir === 1 ? "Queda" : "Quedan"} ${plural(v.porDescubrir, "fallecimiento", "fallecimientos")} sin descubrir.` : "Todos los fallecimientos están en el plano."}</p></div>`;
 }
 
-const MEDIDAS = { higiene: "Mejorar la higiene", asistencia: "Mejorar la asistencia", agua: "Repartir agua limpia" };
+export const MEDIDAS = { higiene: "Mejorar la higiene", asistencia: "Mejorar la asistencia", agua: "Repartir agua limpia" };
 /** @param elegido {calle, fuente}: nombres de lo elegido en el plano, si sirve para una acción. */
 export function accionesHTML(v, { calle, fuente }) {
   const sinTurno = v.acciones < 1, fila = (hacer, que, texto, coste, impide, extra = "") => {
@@ -69,7 +69,8 @@ export function escenaHTML(v, soho, paso = 0) {
 }
 
 const opcion = (nombre, valor, texto, marcado) => `<label><input type="radio" name="${nombre}" value="${valor}"${marcado ? " checked" : ""}><span>${texto}</span></label>`;
-export function inicioHTML(guardada, ultimo = {}) {
+/** @param [movil] texto del botón que abre la sala. En el propio móvil no se pone. */
+export function inicioHTML(guardada, ultimo = {}, movil = "") {
   const n = ultimo.nivel ?? "adulto", d = ultimo.dificultad ?? "normal";
   return `${titulo("Encontrad la fuente contaminada")}<p>El cólera ha llegado al Soho. Responded preguntas para ganar dinero, investigad las muertes y clausurad la fuente correcta antes de que sea tarde.</p>
     ${guardada ? `<p class="fila">${boton("retomar", `Continuar con ${esc(guardada.equipo)}, día ${guardada.dia}`, 'class="fuerte"')}</p><hr>` : ""}
@@ -77,7 +78,7 @@ export function inicioHTML(guardada, ultimo = {}) {
       <fieldset><legend>Preguntas</legend>${opcion("nivel", "nino", "Niño, de 12 a 16 años", n === "nino")}${opcion("nivel", "adulto", "Adulto", n === "adulto")}${opcion("nivel", "familiar", "Familiar, se elige en cada pregunta", n === "familiar")}</fieldset>
       <fieldset><legend>Dificultad</legend>${opcion("dificultad", "facil", "Fácil: 80 fallecimientos", d === "facil")}${opcion("dificultad", "normal", "Normal: 70", d === "normal")}${opcion("dificultad", "dificil", "Difícil: 60", d === "dificil")}</fieldset>
       <fieldset><legend>Tiempo para responder</legend>${opcion("reloj", "si", "60 segundos", ultimo.reloj !== false)}${opcion("reloj", "no", "Sin reloj", ultimo.reloj === false)}</fieldset>
-      ${boton("nueva", guardada ? "Empezar otra partida" : "Empezar", guardada ? "" : 'class="fuerte"')}</form>`;
+      <p class="fila">${movil ? boton("sala", movil) : ""}${boton("nueva", guardada ? "Empezar otra partida" : "Empezar", guardada ? "" : 'class="fuerte"')}</p></form>`;
 }
 
 export function categoriaHTML(v) {

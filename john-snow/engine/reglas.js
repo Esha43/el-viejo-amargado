@@ -5,6 +5,7 @@ export const NIVELES = ["nino", "adulto"];
 export const NOMBRE_NIVEL = { nino: "Niño", adulto: "Adulto" };
 /** Modos de preguntas de una partida. En el familiar, el equipo elige el nivel antes de cada pregunta. */
 export const MODOS = [...NIVELES, "familiar"];
+export const MARCAS = ["sospechosa", "dudosa", "descartada"];
 export const LIMITE_MUERTES = { facil: 80, normal: 70, dificil: 60 };
 
 export const REGLAS = {

@@ -3,7 +3,7 @@
 //
 // Un día: categoria → (nivel, en el modo familiar) → pregunta → respuesta (dos veces) → acciones → parte → día siguiente, o fin.
 import { azar, uno, dosDados, barajar } from "./azar.js";
-import { REGLAS as P, CATEGORIAS, NIVELES, MODOS, LIMITE_MUERTES } from "./reglas.js";
+import { REGLAS as P, CATEGORIAS, NIVELES, MODOS, MARCAS, LIMITE_MUERTES } from "./reglas.js";
 import { sembrar, avanzar, porcentajes, cuotas } from "./epidemia.js";
 import { elegirPregunta } from "./preguntas.js";
 
@@ -21,7 +21,7 @@ export function crearMotor({ soho, preguntas }) {
   const ids = new Set(soho.fuentes.map((f) => f.id)), calles = new Map(soho.calles.map((c, i) => [c.id, i]));
 
   function crear({ equipo = "", nivel = "adulto", dificultad = "normal", reloj = true, semilla = Math.floor(Math.random() * 2 ** 31), exposicion = {}, fuente } = {}) {
-    exigir(MODOS.includes(nivel), "Elige un nivel de preguntas."); exigir(dificultad in LIMITE_MUERTES, "Elige una dificultad.");
+    exigir(MODOS.includes(nivel), "Elige un nivel de preguntas."); exigir(Object.hasOwn(LIMITE_MUERTES, dificultad), "Elige una dificultad.");
     const G = {
       version: VERSION, azar: semilla | 0, equipo: String(equipo).trim().slice(0, 24) || "Sin nombre", nivel, dificultad, reloj, exposicion, hechas: [],
       fase: "categoria", ronda: 1, turno: 1, dinero: P.dineroInicial, acciones: P.accionesPorRonda,
@@ -130,6 +130,11 @@ export function crearMotor({ soho, preguntas }) {
       if (fin) { G.fase = "fin"; G.fin = { gana: fin === "victoria", motivo: fin }; }
     },
   };
+  /** Marcas del cuaderno: lo que el equipo sospecha de cada fuente. No cuestan nada ni cambian la partida. */
+  jugadas.marcar = (G, { fuente, marca }) => {
+    exigir(ids.has(fuente), "Esa fuente no existe."); exigir(marca === null || MARCAS.includes(marca), "Esa marca no existe.");
+    G.cuaderno = { ...G.cuaderno }; if (marca) G.cuaderno[fuente] = marca; else delete G.cuaderno[fuente];
+  };
   const ACCIONES = new Set(["caso", "abasto", "medida", "clausurar", "terminarDia"]);
 
   /**
@@ -159,7 +164,7 @@ export function crearMotor({ soho, preguntas }) {
       equipo: G.equipo, nivel: G.nivel, dificultad: G.dificultad, reloj: G.reloj, fase: G.fase, dia: G.ronda, dias: P.rondasMax, turno: G.turno, turnos: P.preguntasPorRonda,
       dinero: G.dinero, acciones: G.acciones, muertes: G.muertes, limiteMuertes: LIMITE_MUERTES[G.dificultad], enfermos: Math.round(G.enfermos), limiteEnfermos: P.umbralActivos,
       historial: G.historial.map((h) => ({ muertes: h.muertes, enfermos: Math.round(h.enfermos) })), porDescubrir: G.secreto.ocultos.length,
-      casos: G.casos, abasto: G.abasto, abastoHoy: abastoHoy(G), clausuradas: G.clausuradas, niveles: G.niveles, cartas: G.cartas, ultimo: G.ultimo, parte: G.parte,
+      casos: G.casos, abasto: G.abasto, abastoHoy: abastoHoy(G), clausuradas: G.clausuradas, niveles: G.niveles, cartas: G.cartas, cuaderno: G.cuaderno ?? {}, ultimo: G.ultimo, parte: G.parte,
       bombas: bombas(G), progreso: Object.fromEntries(CATEGORIAS.map((c) => [c, { ...G.progreso[c], prueba: tocaPrueba(G, c) }])),
       costes: { ...P.coste, clausura: costeClausura(G) }, respondidas: G.respondidas, acertadas: G.acertadas,
       pendiente: G.pendiente ?? null,
