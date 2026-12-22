@@ -1,13 +1,14 @@
 // Motor de reglas. No sabe nada de pantallas: recibe una partida y una acción, y devuelve la partida siguiente.
 // La partida es un objeto que se puede guardar como JSON. La pantalla solo debe usar `vista`, que no lleva secretos.
 //
-// Un día: categoria → pregunta → respuesta (dos veces) → acciones → parte → día siguiente, o fin.
+// Un día: categoria → (nivel, en el modo familiar) → pregunta → respuesta (dos veces) → acciones → parte → día siguiente, o fin.
 import { azar, uno, dosDados, barajar } from "./azar.js";
-import { REGLAS as P, CATEGORIAS, NIVELES, LIMITE_MUERTES } from "./reglas.js";
-import { sembrar, avanzar, porcentajes } from "./epidemia.js";
+import { REGLAS as P, CATEGORIAS, NIVELES, MODOS, LIMITE_MUERTES } from "./reglas.js";
+import { sembrar, avanzar, porcentajes, cuotas } from "./epidemia.js";
 import { elegirPregunta } from "./preguntas.js";
 
-export const VERSION = 1;
+// Sube cuando cambia la forma de la partida guardada: las de versiones anteriores ya no se pueden continuar.
+export const VERSION = 3;
 /** Jugada que no permiten las reglas. Su mensaje se puede enseñar al equipo. */
 export class Prohibido extends Error {}
 const exigir = (bien, mensaje) => { if (!bien) throw new Prohibido(mensaje); };
@@ -20,11 +21,11 @@ export function crearMotor({ soho, preguntas }) {
   const ids = new Set(soho.fuentes.map((f) => f.id)), calles = new Map(soho.calles.map((c, i) => [c.id, i]));
 
   function crear({ equipo = "", nivel = "adulto", dificultad = "normal", reloj = true, semilla = Math.floor(Math.random() * 2 ** 31), exposicion = {}, fuente } = {}) {
-    exigir(NIVELES.includes(nivel), "Elige un nivel de preguntas."); exigir(dificultad in LIMITE_MUERTES, "Elige una dificultad.");
+    exigir(MODOS.includes(nivel), "Elige un nivel de preguntas."); exigir(dificultad in LIMITE_MUERTES, "Elige una dificultad.");
     const G = {
       version: VERSION, azar: semilla | 0, equipo: String(equipo).trim().slice(0, 24) || "Sin nombre", nivel, dificultad, reloj, exposicion, hechas: [],
       fase: "categoria", ronda: 1, turno: 1, dinero: P.dineroInicial, acciones: P.accionesPorRonda,
-      progreso: Object.fromEntries(CATEGORIAS.map((c) => [c, { aciertos: 0, quesito: false }])), usadas: [], pregunta: null, respondidas: 0, acertadas: 0,
+      progreso: Object.fromEntries(CATEGORIAS.map((c) => [c, { aciertos: 0, bomba: false }])), usadas: [], pendiente: null, pregunta: null, respondidas: 0, acertadas: 0,
       casos: [], abasto: {}, clausuradas: {}, niveles: { higiene: 0, asistencia: 0, agua: 0 }, cartas: [], control: 0, ultimo: null, parte: null, fin: null,
     };
     sembrar(G, soho, fuente);
@@ -32,8 +33,8 @@ export function crearMotor({ soho, preguntas }) {
     return G;
   }
 
-  const quesitos = (G) => CATEGORIAS.filter((c) => G.progreso[c].quesito).length;
-  const tocaPrueba = (G, c) => !G.progreso[c].quesito && G.progreso[c].aciertos >= P.aciertosHito;
+  const bombas = (G) => CATEGORIAS.filter((c) => G.progreso[c].bomba).length;
+  const tocaPrueba = (G, c) => !G.progreso[c].bomba && G.progreso[c].aciertos >= P.aciertosHito;
   // El recargo cuenta clausuras, no errores: si subiera solo al fallar, el precio diría si la anterior era la buena.
   const costeClausura = (G) => P.coste.clausura + P.coste.recargoClausura * Object.keys(G.clausuradas).length;
   const pagar = (G, coste) => {
@@ -42,24 +43,34 @@ export function crearMotor({ soho, preguntas }) {
     G.dinero -= coste; G.acciones--;
   };
 
-  /** Carta de excepción de un quesito. Descarta fuentes, pero nunca señala a la culpable. */
+  /** Carta de excepción de una bomba. Descarta fuentes, pero nunca señala a la culpable. */
   function carta(G, categoria, R) {
     const mala = G.secreto.fuente, fuera = new Set([mala, ...Object.keys(G.clausuradas), ...G.cartas.flatMap((c) => (c.tipo === "sanos" ? c.fuentes : []))]);
     const libres = soho.fuentes.map((f) => f.id).filter((f) => !fuera.has(f));
     if (!libres.length) return null;
     const otra = uno(libres, R);
-    if (quesitos(G) === 4) return { categoria, tipo: "lejos", fuentes: barajar([mala, otra], R), lugar: uno(LEJOS, R) };
+    if (bombas(G) === 4) return { categoria, tipo: "lejos", fuentes: barajar([mala, otra], R), lugar: uno(LEJOS, R) };
     const dichos = new Set(G.cartas.map((c) => c.grupo));
     return { categoria, tipo: "sanos", fuentes: [otra], grupo: uno(GRUPOS.filter((g) => !dichos.has(g)), R) };
+  }
+
+  function preguntar(G, categoria, nivel, R) {
+    const prueba = tocaPrueba(G, categoria), p = elegirPregunta(preguntas, { categoria, nivel, prueba, usadas: G.usadas, exposicion: G.exposicion }, R);
+    G.usadas.push(p.id);
+    G.pregunta = { id: p.id, categoria, prueba, orden: barajar([0, 1, 2, 3], R), elegida: null };
+    G.fase = "pregunta";
   }
 
   const jugadas = {
     elegirCategoria(G, { categoria }, R) {
       exigir(G.fase === "categoria", "Ahora no toca elegir categoría."); exigir(CATEGORIAS.includes(categoria), "Esa categoría no existe.");
-      const prueba = tocaPrueba(G, categoria), p = elegirPregunta(preguntas, { categoria, nivel: G.nivel, prueba, usadas: G.usadas, exposicion: G.exposicion }, R);
-      G.usadas.push(p.id);
-      G.pregunta = { id: p.id, categoria, prueba, orden: barajar([0, 1, 2, 3], R), elegida: null };
-      G.fase = "pregunta";
+      if (G.nivel === "familiar") { G.pendiente = categoria; G.fase = "nivel"; } else preguntar(G, categoria, G.nivel, R);
+    },
+    /** Solo en el modo familiar, con la categoría ya elegida. */
+    elegirNivel(G, { nivel }, R) {
+      exigir(G.fase === "nivel", "Ahora no toca elegir nivel."); exigir(NIVELES.includes(nivel), "Ese nivel no existe.");
+      const categoria = G.pendiente;
+      G.pendiente = null; preguntar(G, categoria, nivel, R);
     },
     /** `opcion` es la posición en pantalla, de 0 a 3. `null` significa que se acabó el tiempo. */
     responder(G, { opcion }, R) {
@@ -69,7 +80,7 @@ export function crearMotor({ soho, preguntas }) {
       q.premio = 0; q.carta = null; G.respondidas++;
       if (q.acierto) {
         G.acertadas++;
-        if (q.prueba) { avance.quesito = true; q.carta = carta(G, q.categoria, R); if (q.carta) G.cartas.push(q.carta); }
+        if (q.prueba) { avance.bomba = true; q.carta = carta(G, q.categoria, R); if (q.carta) G.cartas.push(q.carta); }
         else { avance.aciertos++; q.premio = P.premio; G.dinero += P.premio; }
       }
       G.fase = "respuesta";
@@ -104,7 +115,7 @@ export function crearMotor({ soho, preguntas }) {
     },
     clausurar(G, { fuente }) {
       exigir(ids.has(fuente), "Elige una fuente en el plano."); exigir(!(fuente in G.clausuradas), "Esa fuente ya está clausurada.");
-      exigir(quesitos(G) >= P.quesitosJunta, `La Junta parroquial pide ${P.quesitosJunta} quesitos.`);
+      exigir(bombas(G) >= P.bombasJunta, `La Junta parroquial pide ${P.bombasJunta} bombas de colección.`);
       pagar(G, costeClausura(G));
       G.clausuradas[fuente] = G.ronda;
       G.ultimo = { tipo: "clausura", fuente };
@@ -115,7 +126,7 @@ export function crearMotor({ soho, preguntas }) {
       G.control = cerrada && (parte.baja || G.enfermos <= P.umbralControl) ? G.control + 1 : 0;
       G.fase = "parte";
       const fin = G.muertes >= LIMITE_MUERTES[G.dificultad] ? "muertes" : G.enfermos >= P.umbralActivos ? "descontrol"
-        : cerrada && quesitos(G) >= P.quesitosVictoria && G.control >= P.boletinesControl ? "victoria" : G.ronda >= P.rondasMax ? "tiempo" : null;
+        : cerrada && bombas(G) >= P.bombasVictoria && G.control >= P.boletinesControl ? "victoria" : G.ronda >= P.rondasMax ? "tiempo" : null;
       if (fin) { G.fase = "fin"; G.fin = { gana: fin === "victoria", motivo: fin }; }
     },
   };
@@ -135,18 +146,25 @@ export function crearMotor({ soho, preguntas }) {
     return N;
   }
 
+  /** De dónde bebe hoy cada calle investigada que ha perdido una de sus fuentes. */
+  function abastoHoy(G) {
+    const hoy = cuotas(G, soho);
+    return Object.fromEntries(Object.entries(G.abasto).filter(([, de]) => de.some((a) => a.fuente in G.clausuradas)).map(([c]) => [c, porcentajes(hoy[calles.get(c)], soho.fuentes)]));
+  }
+
   /** Lo que pueden ver la tele y los móviles. */
   function vista(G) {
     const q = G.pregunta, p = q && preguntas.find((x) => x.id === q.id), fin = G.fase === "fin";
     return structuredClone({
       equipo: G.equipo, nivel: G.nivel, dificultad: G.dificultad, reloj: G.reloj, fase: G.fase, dia: G.ronda, dias: P.rondasMax, turno: G.turno, turnos: P.preguntasPorRonda,
-      dinero: G.dinero, acciones: G.acciones, muertes: G.muertes, limiteMuertes: LIMITE_MUERTES[G.dificultad], enfermos: Math.round(G.enfermos),
+      dinero: G.dinero, acciones: G.acciones, muertes: G.muertes, limiteMuertes: LIMITE_MUERTES[G.dificultad], enfermos: Math.round(G.enfermos), limiteEnfermos: P.umbralActivos,
       historial: G.historial.map((h) => ({ muertes: h.muertes, enfermos: Math.round(h.enfermos) })), porDescubrir: G.secreto.ocultos.length,
-      casos: G.casos, abasto: G.abasto, clausuradas: G.clausuradas, niveles: G.niveles, cartas: G.cartas, ultimo: G.ultimo, parte: G.parte,
-      quesitos: quesitos(G), progreso: Object.fromEntries(CATEGORIAS.map((c) => [c, { ...G.progreso[c], prueba: tocaPrueba(G, c) }])),
+      casos: G.casos, abasto: G.abasto, abastoHoy: abastoHoy(G), clausuradas: G.clausuradas, niveles: G.niveles, cartas: G.cartas, ultimo: G.ultimo, parte: G.parte,
+      bombas: bombas(G), progreso: Object.fromEntries(CATEGORIAS.map((c) => [c, { ...G.progreso[c], prueba: tocaPrueba(G, c) }])),
       costes: { ...P.coste, clausura: costeClausura(G) }, respondidas: G.respondidas, acertadas: G.acertadas,
+      pendiente: G.pendiente ?? null,
       pregunta: q && {
-        categoria: q.categoria, prueba: q.prueba, enunciado: p.enunciado, opciones: q.orden.map((i) => p.respuestas[i]),
+        categoria: q.categoria, nivel: p.nivel, prueba: q.prueba, enunciado: p.enunciado, opciones: q.orden.map((i) => p.respuestas[i]),
         ...(G.fase === "respuesta" && { elegida: q.elegida, correcta: q.correcta, acierto: q.acierto, premio: q.premio, carta: q.carta, explicacion: p.explicacion, fuente: p.fuente }),
       },
       fin: fin ? { ...G.fin, fuente: G.secreto.fuente, casos: [...G.casos, ...G.secreto.ocultos], abasto: Object.fromEntries(soho.calles.map((c, i) => [c.id, porcentajes(G.secreto.inicial[i], soho.fuentes)])) } : null,

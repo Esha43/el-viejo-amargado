@@ -18,8 +18,8 @@ const contestar = (G, categoria, bien = true) => {
 };
 const aAcciones = (G, bien = false) => hacer(contestar(hacer(contestar(G, "historia", bien), "continuar"), "historia", bien), "continuar");
 const no = (G, a, m) => assert.throws(() => M.aplicar(G, a), (e) => e instanceof Prohibido && m.test(e.message));
-/** Deja la partida en acciones con dinero y quesitos, para probar sin jugar diez días. */
-const preparada = (o = {}, quesitos = 3) => { const G = aAcciones(M.crear({ semilla: 4, ...o })); G.dinero = 200; G.acciones = 50; CATEGORIAS.slice(0, quesitos).forEach((c) => (G.progreso[c].quesito = true)); return G; };
+/** Deja la partida en acciones con dinero y bombas, para probar sin jugar diez días. */
+const preparada = (o = {}, bombas = 3) => { const G = aAcciones(M.crear({ semilla: 4, ...o })); G.dinero = 200; G.acciones = 50; CATEGORIAS.slice(0, bombas).forEach((c) => (G.progreso[c].bomba = true)); return G; };
 
 test("empieza con lo que dicen las reglas", () => {
   const v = M.vista(M.crear({ semilla: 1, equipo: "  Los Watson " }));
@@ -33,18 +33,36 @@ test("acertar da 3 £ y avanza; fallar o agotar el tiempo no da nada", () => {
   assert.equal(G.dinero, 11); assert.equal(M.vista(G).pregunta.acierto, false); assert.equal(G.progreso.quimica.aciertos, 1);
 });
 
-test("dos aciertos abren la prueba, que da quesito y carta en vez de dinero, y se puede repetir", () => {
+test("modo familiar: el nivel se elige antes de cada pregunta, también en las pruebas", () => {
+  let G = M.crear({ semilla: 6, nivel: "familiar" });
+  no(G, { tipo: "elegirNivel", nivel: "nino" }, /no toca/);
+  G.progreso.historia.aciertos = 2;
+  for (const nivel of ["nino", "adulto"]) {
+    G = hacer(G, { tipo: "elegirCategoria", categoria: "historia" });
+    assert.deepEqual([G.fase, G.pregunta, M.vista(G).pendiente], ["nivel", null, "historia"]);
+    assert.match(Pantallas.nivelHTML(M.vista(G)), /Prueba por la bomba/);
+    no(G, { tipo: "elegirNivel", nivel: "familiar" }, /no existe/); no(G, { tipo: "responder", opcion: 0 }, /ninguna pregunta/);
+    G = hacer(G, { tipo: "elegirNivel", nivel });
+    const p = preguntas.find((x) => x.id === G.pregunta.id);
+    assert.deepEqual([G.fase, G.pendiente, p.nivel, p.dificultad, G.pregunta.prueba], ["pregunta", null, nivel, 2, true]);
+    assert.match(Pantallas.preguntaHTML(M.vista(G)), nivel === "nino" ? /Historia, Niño/ : /Historia, Adulto/);
+    G = hacer(G, { tipo: "responder", opcion: null }, "continuar");
+  }
+  no(M.crear({ semilla: 6 }), { tipo: "elegirNivel", nivel: "nino" }, /no toca/);
+});
+
+test("dos aciertos abren la prueba, que da bomba y carta en vez de dinero, y se puede repetir", () => {
   let G = aAcciones(M.crear({ semilla: 3 }), true);
   assert.equal(G.dinero, 14);
   G = contestar(hacer(G, "terminarDia", "continuar"), "historia", false);
-  assert.ok(G.pregunta.prueba && !G.progreso.historia.quesito);
+  assert.ok(G.pregunta.prueba && !G.progreso.historia.bomba);
   G = contestar(hacer(G, "continuar"), "historia");
-  assert.ok(G.pregunta.prueba && G.progreso.historia.quesito && G.cartas.length === 1); assert.equal(G.dinero, 14);
+  assert.ok(G.pregunta.prueba && G.progreso.historia.bomba && G.cartas.length === 1); assert.equal(G.dinero, 14);
 });
 
 test("las acciones cuestan, se acaban y se comprueban", () => {
   const G = aAcciones(M.crear({ semilla: 5 }));
-  no(G, { tipo: "clausurar", fuente: "broad" }, /3 quesitos/);
+  no(G, { tipo: "clausurar", fuente: "broad" }, /3 bombas/);
   let H = hacer(G, "caso", { tipo: "abasto", calle: soho.calles[0].id });
   assert.equal(H.dinero, 3); assert.equal(H.acciones, 1); assert.ok(H.casos.length > 3);
   no(H, { tipo: "abasto", calle: soho.calles[0].id }, /ya está investigada/); no(H, { tipo: "abasto", calle: "x" }, /Elige una calle/);
@@ -95,7 +113,7 @@ test("la vista pública no contiene la fuente, los casos ocultos ni la respuesta
   const v = M.vista(G), texto = JSON.stringify(v);
   assert.ok(!("secreto" in v) && !("azar" in v) && !("usadas" in v) && v.fin === null);
   assert.equal(JSON.stringify(v).match(/"(fuente|secreto|culpable|correcta)":/), null);
-  assert.deepEqual(Object.keys(v.pregunta).sort(), ["categoria", "enunciado", "opciones", "prueba"]);
+  assert.deepEqual(Object.keys(v.pregunta).sort(), ["categoria", "enunciado", "nivel", "opciones", "prueba"]);
   for (const c of G.secreto.ocultos) assert.ok(!texto.includes(`"nombre":"${c.nombre}","edad":${c.edad},`));
   G = hacer(preparada({ fuente: "dean" }), { tipo: "clausurar", fuente: "dean" });
   assert.ok(!/culpable|acert(ó|aste)|control"/.test(JSON.stringify(M.vista(G))));
@@ -118,14 +136,14 @@ test("aplicar no cambia la partida recibida, ignora acciones repetidas y sobrevi
   assert.deepEqual(hacer(JSON.parse(antes), { tipo: "caso", id: "m1" }), H);
 });
 
-test("final: se gana con la fuente cerrada, cinco quesitos y dos partes buenos", () => {
+test("final: se gana con la fuente cerrada, cinco bombas y dos partes buenos", () => {
   let G = hacer(preparada({ fuente: "poland" }, 5), { tipo: "clausurar", fuente: "poland" });
   let dias = 0; while (G.fase !== "fin") { G = hacer(G, "terminarDia"); dias++; if (G.fase === "parte") G = aAcciones(hacer(G, "continuar")); }
   const v = M.vista(G);
   assert.ok(v.fin.gana && dias >= 2 && dias <= 5, `${dias} días`);
   assert.equal(v.fin.fuente, "poland"); assert.equal(v.fin.casos.length, v.muertes); assert.match(Pantallas.finHTML(v, soho), /Habéis parado/);
   no(G, { tipo: "continuar" }, /no se puede/);
-  // Sin los cinco quesitos no se gana aunque la fuente esté cerrada.
+  // Sin las cinco bombas no se gana aunque la fuente esté cerrada.
   let H = hacer(preparada({ fuente: "poland" }, 4), { tipo: "clausurar", fuente: "poland" });
   while (H.fase !== "fin") { H = hacer(H, "terminarDia"); if (H.fase === "parte") H = aAcciones(hacer(H, "continuar")); }
   assert.ok(!H.fin.gana && H.fin.motivo === "tiempo");
@@ -136,7 +154,7 @@ test("cada acción tiene su escena, con la casa o la fuente que toca", () => {
   const [v, h] = ver({ tipo: "caso" }), casa = soho.domicilios.find((d) => d.id === v.ultimo.casas[0]);
   assert.ok(h.includes(soho.calles.find((c) => c.id === casa.calle).nombre) && h.includes(v.casos.at(-v.ultimo.casas.length).nombre));
   for (const c of soho.calles) assert.ok(ver({ tipo: "abasto", calle: c.id })[1].includes(c.nombre));
-  for (const cual of ["higiene", "asistencia", "agua"]) assert.match(ver({ tipo: "medida", cual })[1], /1[268] % menos/);
+  for (const cual of ["higiene", "asistencia", "agua"]) assert.match(ver({ tipo: "medida", cual })[1], /(35|20|18) % menos/);
   assert.match(ver({ tipo: "clausurar", fuente: "dean" })[1], /CLAUSURADA/);
   assert.equal(ver({ tipo: "clausurar", fuente: "dean" })[1].replaceAll("Dean", ""), ver({ tipo: "clausurar", fuente: "king" })[1].replaceAll("King", ""), "la escena no delata si se acertó");
 });

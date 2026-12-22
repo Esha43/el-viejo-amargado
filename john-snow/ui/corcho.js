@@ -25,7 +25,7 @@ export function corchoHTML(v, soho) {
     ...Object.keys(v.abasto).reverse().map((c) => ["", `<h3>${esc(nombre(c))}</h3>${repartoHTML(v.abasto[c], soho)}<p>${porCalle.has(c) ? plural(porCalle.get(c), "fallecimiento descubierto", "fallecimientos descubiertos") : "Sin fallecimientos descubiertos"}</p>`]),
   ];
   return `<div class="cabeza"><h2 id="titulo-carta">El corcho</h2><button type="button" data-hacer="cerrarCorcho" class="fuerte">Cerrar</button></div>
-    <div class="fuentes">${fuentes}</div>${v.cartas.length ? "" : '<p class="papelito">Cada quesito añade aquí una carta de excepción.</p>'}<div class="notas">${notas.map(([clase, h, datos], i) => nota(i, h, clase, datos)).join("")}</div><svg class="hilos" aria-hidden="true"></svg>`;
+    <div class="fuentes">${fuentes}</div>${v.cartas.length ? "" : '<p class="papelito">Cada bomba de colección añade aquí una carta de excepción.</p>'}<div class="notas">${notas.map(([clase, h, datos], i) => nota(i, h, clase, datos)).join("")}</div><svg class="hilos" aria-hidden="true"></svg>`;
 }
 
 /** Tiende un hilo desde cada carta hasta las fuentes que nombra. Se llama cuando el corcho ya está en pantalla. */

@@ -2,29 +2,34 @@
 // Los botones llevan `data-hacer` con el nombre de lo que piden. Lo interpreta ui/app.js.
 import { esc, corto, plural, cartaHTML, repartoHTML } from "./fichas.js";
 import * as E from "./estampas.js";
-import { CATEGORIAS, NOMBRE_CATEGORIA, REGLAS, EPIDEMIA } from "../engine/reglas.js";
+import { COLOR, bombaSVG } from "./bombas.js";
+import { CATEGORIAS, NOMBRE_CATEGORIA, NOMBRE_NIVEL, REGLAS, EPIDEMIA } from "../engine/reglas.js";
 
-const COLOR = { historia: "#7a4a24", geografia: "#27506f", ciencias: "#5f6240", quimica: "#a3701a", cultura: "#6d3a5c" };
 const PUNTOS = { 1: [[0, 0]], 2: [[-9, -9], [9, 9]], 3: [[-9, -9], [0, 0], [9, 9]], 4: [[-9, -9], [9, -9], [-9, 9], [9, 9]], 5: [[-9, -9], [9, -9], [0, 0], [-9, 9], [9, 9]], 6: [[-9, -9], [9, -9], [-9, 0], [9, 0], [-9, 9], [9, 9]] };
 export const dadosHTML = (d) => `<span class="dados" role="img" aria-label="Dados: ${d[0]} y ${d[1]}">${d.map((n) => `<svg viewBox="-20 -20 40 40"><rect x="-18" y="-18" width="36" height="36" rx="6"/>${PUNTOS[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.6"/>`).join("")}</svg>`).join("")}</span>`;
 const boton = (hacer, texto, extra = "") => `<button type="button" data-hacer="${hacer}" ${extra}>${texto}</button>`;
 const titulo = (t) => `<h2 id="titulo-carta">${t}</h2>`;
 
-function quesitosSVG(v) {
-  const p = (a, r) => `${(r * Math.sin(a)).toFixed(1)} ${(-r * Math.cos(a)).toFixed(1)}`, g = (Math.PI * 2) / 5;
-  return `<svg viewBox="-52 -52 104 104" role="img" aria-label="${plural(v.quesitos, "quesito", "quesitos")} de cinco"><circle class="plato" r="50"/>${CATEGORIAS.map((c, i) => (v.progreso[c].quesito ? `<path fill="${COLOR[c]}" stroke="#f5ead0" stroke-width="2.5" d="M0 0L${p(i * g, 46)}A46 46 0 0 1 ${p((i + 1) * g, 46)}Z"/>` : `<path class="hueco" d="M${p(i * g, 46)}L0 0L${p((i + 1) * g, 46)}"/>`)).join("")}</svg>`;
+function curvaSVG(h, dias) {
+  const max = Math.max(20, ...h.map((x) => Math.max(x.muertes, x.enfermos))), X = (i) => 6 + (i * 388) / dias, Y = (m) => 50 - (m / max) * 44;
+  const linea = (que) => `<g class="${que}"><path d="M${h.map((x, i) => `${X(i).toFixed(1)} ${Y(x[que]).toFixed(1)}`).join("L")}"/>${h.map((x, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(x[que]).toFixed(1)}" r="3.4"/>`).join("")}</g>`;
+  return `<svg class="curva" viewBox="0 0 400 54" role="img" aria-label="Fallecimientos acumulados: de ${h[0].muertes} a ${h.at(-1).muertes}. Personas enfermas: de ${h[0].enfermos} a ${h.at(-1).enfermos}"><path class="suelo" d="M0 52H400"/>${linea("enfermos")}${linea("muertes")}</svg><p class="leyenda"><span class="enfermos">Personas enfermas</span><span class="muertes">Fallecimientos</span></p>`;
 }
 
-function curvaSVG(h, dias) {
-  const max = Math.max(20, ...h.map((x) => x.muertes)), X = (i) => 6 + (i * 388) / dias, Y = (m) => 50 - (m / max) * 44;
-  return `<svg class="curva" viewBox="0 0 400 54" role="img" aria-label="Fallecimientos acumulados: de ${h[0].muertes} a ${h.at(-1).muertes}"><path class="suelo" d="M0 52H400"/><path d="M${h.map((x, i) => `${X(i).toFixed(1)} ${Y(x.muertes).toFixed(1)}`).join("L")}"/>${h.map((x, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(x.muertes).toFixed(1)}" r="3.6"/>`).join("")}</svg>`;
+/** Reloj de bolsillo. La aguja y el sector rojo los mueve ui/app.js con `ponerReloj`. */
+const relojHTML = `<div id="reloj" role="timer" aria-label="Tiempo para responder"><svg viewBox="-60 -78 120 140" aria-hidden="true"><path class="caja" d="M-7-62h14v-7h-14Z"/><circle class="aro" cy="-70" r="7"/><circle class="caja" r="58"/><circle class="esfera" r="50"/><path class="queda"/>${Array.from({ length: 12 }, (_, i) => `<path class="marca" d="M0-47V${i % 3 ? -42 : -37}" transform="rotate(${i * 30})"/>`).join("")}<path class="aguja" d="M-2.5 9L0-41L2.5 9Z"/><circle r="4.5"/></svg><b></b></div>`;
+export function ponerReloj(el, segundos, total) {
+  const a = (segundos / total) * 2 * Math.PI, x = (44 * Math.sin(a)).toFixed(2), y = (-44 * Math.cos(a)).toFixed(2);
+  el.querySelector(".aguja").setAttribute("transform", `rotate(${((a * 180) / Math.PI).toFixed(2)})`);
+  el.querySelector(".queda").setAttribute("d", segundos >= total ? "M0-44A44 44 0 1 1-.01-44Z" : `M0 0V-44A44 44 0 ${a > Math.PI ? 1 : 0} 1 ${x} ${y}Z`);
+  el.querySelector("b").textContent = `${Math.ceil(segundos)} s`;
+  el.classList.toggle("prisa", segundos <= 10);
 }
 
 export function estadoHTML(v) {
   const [a, b] = v.historial.slice(-2).map((x) => x.enfermos), rumbo = b === undefined ? "" : b > a ? ", más que ayer" : b < a ? ", menos que ayer" : ", como ayer";
-  return `<div class="cifras"><div><span>Fallecimientos</span><p class="rojo">${v.muertes}<small>de ${v.limiteMuertes}</small></p></div><div><span>Día</span><p>${v.dia}<small>de ${v.dias}</small></p></div></div>
-    <div>${curvaSVG(v.historial, v.dias)}<p>Hay <b>${plural(v.enfermos, "persona enferma", "personas enfermas")}</b>${rumbo}. ${v.fin ? "El plano enseña todos los fallecimientos." : v.porDescubrir ? `${v.porDescubrir === 1 ? "Queda" : "Quedan"} ${plural(v.porDescubrir, "fallecimiento", "fallecimientos")} sin descubrir.` : "Todos los fallecimientos están en el plano."}</p></div>
-    <div class="caudal">${quesitosSVG(v)}<ul>${CATEGORIAS.map((c) => `<li class="${v.progreso[c].quesito ? "si" : ""}">${NOMBRE_CATEGORIA[c]}</li>`).join("")}</ul><div><span>Tesorería</span><p>${v.dinero}<small>£</small></p></div></div>`;
+  return `<div class="cifras"><div><span>Fallecimientos</span><p class="rojo">${v.muertes}<small>de ${v.limiteMuertes}</small></p></div><div><span>Día</span><p>${v.dia}<small>de ${v.dias}</small></p></div><div><span>Tesorería</span><p>${v.dinero}<small>£</small></p></div></div>
+    <div>${curvaSVG(v.historial, v.dias)}<p>Hay <b>${plural(v.enfermos, "persona enferma", "personas enfermas")}</b>${rumbo}.${v.fin ? "" : ` Con ${v.limiteEnfermos} se pierde.`} ${v.fin ? "El plano enseña todos los fallecimientos." : v.porDescubrir ? `${v.porDescubrir === 1 ? "Queda" : "Quedan"} ${plural(v.porDescubrir, "fallecimiento", "fallecimientos")} sin descubrir.` : "Todos los fallecimientos están en el plano."}</p></div>`;
 }
 
 const MEDIDAS = { higiene: "Mejorar la higiene", asistencia: "Mejorar la asistencia", agua: "Repartir agua limpia" };
@@ -38,14 +43,14 @@ export function accionesHTML(v, { calle, fuente }) {
     ${fila("caso", "caso", "Descubrir fallecimientos", v.costes.caso, v.porDescubrir ? "" : "no quedan")}
     ${fila("abasto", "abasto", calle ? `Investigar ${esc(calle.nombre)}` : "Investigar una calle", v.costes.abasto, !calle ? "elige una calle" : calle.vista ? "ya investigada" : "")}
     ${Object.entries(MEDIDAS).map(([m, t]) => fila("medida", m, `${t} <i class="nivel" aria-label="nivel ${v.niveles[m]} de ${REGLAS.nivelesMax}">${"●".repeat(v.niveles[m])}${"○".repeat(REGLAS.nivelesMax - v.niveles[m])}</i>`, v.costes[m], v.niveles[m] >= REGLAS.nivelesMax ? "al máximo" : "", `data-cual="${m}"`)).join("")}
-    ${fila("pedirClausura", "clausura", fuente ? `Clausurar ${esc(corto(fuente.nombre))}` : "Clausurar una fuente", v.costes.clausura, v.quesitos < REGLAS.quesitosJunta ? `pide ${REGLAS.quesitosJunta} quesitos` : !fuente ? "elige una fuente" : fuente.cerrada ? "ya clausurada" : "")}
+    ${fila("pedirClausura", "clausura", fuente ? `Clausurar ${esc(corto(fuente.nombre))}` : "Clausurar una fuente", v.costes.clausura, v.bombas < REGLAS.bombasJunta ? `pide ${REGLAS.bombasJunta} bombas` : !fuente ? "elige una fuente" : fuente.cerrada ? "ya clausurada" : "")}
     ${boton("terminarDia", "Terminar el día", 'class="fuerte"')}`;
 }
 
 const EFECTO = {
-  higiene: (pct) => `Las calles se barren y se retiran los desechos. Desde hoy hay un <b>${pct} % menos de contagios</b> que sin esta mejora.`,
+  higiene: (pct) => `Las calles se barren y se retiran los desechos. Desde hoy hay un <b>${pct} % menos de contagios dentro de las casas</b>. No frena los que vienen de la fuente, pero ayuda mucho cuando ya está cerrada.`,
   asistencia: (pct) => `Más médicos visitan a los enfermos. De quienes enfermen desde hoy, morirá un <b>${pct} % menos</b> que sin esta mejora. No evita contagios.`,
-  agua: (pct) => `Un carro reparte agua traída de fuera del barrio. Desde hoy hay un <b>${pct} % menos de contagios</b> que sin esta mejora.`,
+  agua: (pct) => `Un carro reparte agua traída de fuera del barrio. Desde hoy hay un <b>${pct} % menos de contagios por beber de la fuente contaminada</b>. Es lo que más frena la epidemia mientras siga abierta.`,
 };
 /** Escena que se enseña después de cada acción. Al descubrir varios fallecimientos hay una por casa: `paso` dice cuál. */
 export function escenaHTML(v, soho, paso = 0) {
@@ -69,7 +74,7 @@ export function inicioHTML(guardada, ultimo = {}) {
   return `${titulo("Encontrad la fuente contaminada")}<p>El cólera ha llegado al Soho. Responded preguntas para ganar dinero, investigad las muertes y clausurad la fuente correcta antes de que sea tarde.</p>
     ${guardada ? `<p class="fila">${boton("retomar", `Continuar con ${esc(guardada.equipo)}, día ${guardada.dia}`, 'class="fuerte"')}</p><hr>` : ""}
     <form id="nueva"><label class="campo">Nombre del equipo<input name="equipo" maxlength="24" autocomplete="off" value="${esc(ultimo.equipo ?? "")}"></label>
-      <fieldset><legend>Preguntas</legend>${opcion("nivel", "nino", "Niño, de 12 a 16 años", n === "nino")}${opcion("nivel", "adulto", "Adulto", n === "adulto")}</fieldset>
+      <fieldset><legend>Preguntas</legend>${opcion("nivel", "nino", "Niño, de 12 a 16 años", n === "nino")}${opcion("nivel", "adulto", "Adulto", n === "adulto")}${opcion("nivel", "familiar", "Familiar, se elige en cada pregunta", n === "familiar")}</fieldset>
       <fieldset><legend>Dificultad</legend>${opcion("dificultad", "facil", "Fácil: 80 fallecimientos", d === "facil")}${opcion("dificultad", "normal", "Normal: 70", d === "normal")}${opcion("dificultad", "dificil", "Difícil: 60", d === "dificil")}</fieldset>
       <fieldset><legend>Tiempo para responder</legend>${opcion("reloj", "si", "60 segundos", ultimo.reloj !== false)}${opcion("reloj", "no", "Sin reloj", ultimo.reloj === false)}</fieldset>
       ${boton("nueva", guardada ? "Empezar otra partida" : "Empezar", guardada ? "" : 'class="fuerte"')}</form>`;
@@ -78,21 +83,28 @@ export function inicioHTML(guardada, ultimo = {}) {
 export function categoriaHTML(v) {
   return `<p class="tenue">Día ${v.dia}. Pregunta ${v.turno} de ${v.turnos}</p>${titulo("¿De qué queréis la pregunta?")}<div class="lista">${CATEGORIAS.map((c) => {
     const p = v.progreso[c];
-    return boton("elegirCategoria", `<i class="color" style="background:${COLOR[c]}"></i><span>${NOMBRE_CATEGORIA[c]}</span><span>${p.quesito ? "Quesito ganado, 3 £" : p.prueba ? "<b>Prueba: vale un quesito</b>" : `${p.aciertos} de ${REGLAS.aciertosHito} aciertos, 3 £`}</span>`, `data-categoria="${c}"`);
-  }).join("")}</div><p class="tenue">Dos aciertos en una categoría abren su prueba, más difícil. Con tres quesitos, la Junta deja clausurar. Para ganar hacen falta los cinco.</p>`;
+    return boton("elegirCategoria", `<i class="color" style="background:${COLOR[c]}"></i><span>${NOMBRE_CATEGORIA[c]}</span><span>${p.bomba ? "Bomba conseguida, 3 £" : p.prueba ? "<b>Prueba: vale una bomba</b>" : `${p.aciertos} de ${REGLAS.aciertosHito} aciertos, 3 £`}</span>`, `data-categoria="${c}"`);
+  }).join("")}</div><p class="tenue">Dos aciertos en una categoría abren su prueba, más difícil. Al superarla ganáis una bomba de colección. Con tres, la Junta deja clausurar. Para ganar hacen falta las cinco.</p>`;
+}
+
+/** Modo familiar: para quién es la pregunta que va a salir. */
+export function nivelHTML(v) {
+  const c = v.pendiente;
+  return `<p><i class="color" style="background:${COLOR[c]}"></i>${NOMBRE_CATEGORIA[c]}${v.progreso[c].prueba ? ". Prueba por la bomba de colección" : ""}</p>${titulo("¿Para quién es la pregunta?")}
+    <div class="niveles">${boton("elegirNivel", "<b>Niño</b><span>De 12 a 16 años</span>", 'data-nivel="nino"')}${boton("elegirNivel", "<b>Adulto</b><span>Más difícil</span>", 'data-nivel="adulto"')}</div>`;
 }
 
 export function preguntaHTML(v) {
   const q = v.pregunta, hecha = v.fase === "respuesta";
-  const cabeza = `<p class="cabeza"><span><i class="color" style="background:${COLOR[q.categoria]}"></i>${NOMBRE_CATEGORIA[q.categoria]}${q.prueba ? ". Prueba por el quesito" : ""}</span>${!hecha && v.reloj ? '<span id="reloj" role="timer"></span>' : ""}</p>${!hecha && v.reloj ? '<div class="mecha"><i></i></div>' : ""}`;
-  const lista = `<div class="lista opciones">${q.opciones.map((o, i) => {
+  const cabeza = `<div class="cabeza"><div><p><i class="color" style="background:${COLOR[q.categoria]}"></i>${NOMBRE_CATEGORIA[q.categoria]}${v.nivel === "familiar" ? `, ${NOMBRE_NIVEL[q.nivel]}` : ""}${q.prueba ? ". Prueba por la bomba de colección" : ""}</p>${titulo(esc(q.enunciado))}</div>${!hecha && v.reloj ? relojHTML : ""}</div>`;
+  const lista = `<div class="lista opciones${hecha ? " hechas" : ""}">${q.opciones.map((o, i) => {
     const clase = !hecha ? "" : i === q.correcta ? "bien" : i === q.elegida ? "mal" : "apagada";
     return boton("responder", `<b>${"ABCD"[i]}</b><span>${esc(o)}</span>${clase === "bien" ? "<span>Correcta</span>" : clase === "mal" ? "<span>Vuestra respuesta</span>" : ""}`, `data-opcion="${i}" class="${clase}"${hecha ? " disabled" : ""}`);
   }).join("")}</div>`;
-  if (!hecha) return `${cabeza}${titulo(esc(q.enunciado))}${lista}`;
+  if (!hecha) return `${cabeza}${lista}`;
   const fallo = `${q.elegida === null ? "Se acabó el tiempo." : "No era esa."}${q.prueba ? " Podéis repetir la prueba otro día." : ""}`;
-  const bien = q.prueba ? `¡Quesito de ${NOMBRE_CATEGORIA[q.categoria]}!` : `Acierto: ${q.premio} £ más.`;
-  return `${cabeza}${titulo(esc(q.enunciado))}${lista}<p class="resultado">${q.acierto ? bien : fallo}</p><p>${esc(q.explicacion)} <a href="${esc(q.fuente)}" target="_blank" rel="noopener">Fuente</a></p>
+  const bien = q.prueba ? `¡Conseguís la bomba de ${NOMBRE_CATEGORIA[q.categoria]}!` : `Acierto: ${q.premio} £ más.`;
+  return `${cabeza}${lista}<div class="trofeo">${q.acierto && q.prueba ? bombaSVG(q.categoria, true) : ""}<div><p class="resultado">${q.acierto ? bien : fallo}</p><p>${esc(q.explicacion)} <a href="${esc(q.fuente)}" target="_blank" rel="noopener">Fuente</a></p></div></div>
     ${q.carta ? `<div class="excepcion"><b>Carta de excepción, para el corcho</b><p></p></div>` : ""}${boton("continuar", "Continuar", 'class="fuerte"')}`;
 }
 /** La carta necesita los nombres de las fuentes, así que se añade aparte. */
@@ -114,7 +126,7 @@ export function finHTML(v, soho) {
   const f = soho.fuentes.find((x) => x.id === v.fin.fuente), dia = v.clausuradas[f.id];
   const que = { victoria: "Habéis parado el cólera", muertes: "Han muerto demasiadas personas", descontrol: "La epidemia está fuera de control", tiempo: "Se ha acabado el tiempo" }[v.fin.motivo];
   return `<p class="tenue">Final de la partida, día ${v.dia}</p>${titulo(que)}<p class="grande">La fuente contaminada era la de <b>${esc(f.nombre)}</b>. ${dia ? `La clausurasteis el día ${dia}.` : "No llegasteis a clausurarla."}</p>
-    <p>${plural(v.muertes, "fallecimiento", "fallecimientos")}. ${v.acertadas} de ${plural(v.respondidas, "pregunta acertada", "preguntas acertadas")}. ${plural(v.quesitos, "quesito", "quesitos")} de cinco.</p>
+    <p>${plural(v.muertes, "fallecimiento", "fallecimientos")}. ${v.acertadas} de ${plural(v.respondidas, "pregunta acertada", "preguntas acertadas")}. ${plural(v.bombas, "bomba", "bombas")} de cinco.</p>
     <p class="fila">${boton("verPlano", "Ver el plano resuelto")}${boton("historia", "Lo que ocurrió de verdad")}${boton("salir", "Jugar otra partida", 'class="fuerte"')}</p>`;
 }
 
