@@ -39,6 +39,7 @@ Para probar sin ese servicio: `npx peerjs --port 9000 --path /` y abrir `index.h
 `manifest.json` y `sw.js` permiten instalar el juego y abrirlo sin conexión. La primera visita guarda el juego entero, letras incluidas. Sin internet se juega desde la tele; los móviles sí lo necesitan.
 
 - **Después de cambiar cualquier archivo del juego hay que ejecutar `npm run version`.** Escribe en `sw.js` la lista de archivos y una versión que sale de su contenido. Si se olvida, los aparatos seguirían con la versión anterior; una prueba falla para avisarlo.
+- `npm run version` necesita antes `npm install`, porque también traduce el juego para teles antiguas.
 - La versión nueva se descarga aparte y la portada enseña «Actualizar». Nunca cambia a mitad de partida. Los móviles que ya tienen copia se ponen al día solos.
 - En una dirección local no se guarda copia, para no estorbar al programar. Se activa con `index.html?copia`.
 - En la misma web hay otros juegos. Cada `sw.js` borra solo sus propias copias.
@@ -46,6 +47,12 @@ Para probar sin ese servicio: `npx peerjs --port 9000 --path /` y abrir `index.h
 ## Manejo en la tele
 
 `ui/mando.js` mueve el foco con las flechas a lo más cercano, y OK pulsa. Al elegir una calle, una casa o una fuente en el plano, el foco pasa a la acción que sirve para ella. La tecla de volver cierra lo que está delante o lleva a las acciones. En pantalla completa caben más cosas: hay un botón junto al del sonido. Mientras hay una partida abierta se pide a la pantalla que no se apague.
+
+## Teles antiguas
+
+Las teles llevan navegadores de hace años. `ui/arranque.js` mira qué entiende el navegador y carga el juego tal como está escrito o la copia de `antiguo/`, traducida con esbuild y postcss. Esa carpeta se genera con `npm run version` y no se edita a mano. Lo que falta en esos navegadores se añade en `herramientas/apoyo.js`, y los arreglos de aspecto, en `herramientas/antiguo.js`.
+
+Probado con Chromium 68, 79, 85, 87 y 94, que se pueden descargar de `chromium-browser-snapshots`. Por debajo de Chrome 61 no funciona. Si falta la rejilla de CSS, sale un aviso que propone usar otro aparato.
 
 ## Equipos
 
