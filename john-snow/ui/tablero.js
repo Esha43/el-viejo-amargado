@@ -48,7 +48,7 @@ export class Tablero {
       const inicial = this.ancho / encuadrar(this.plano, this.ancho, this.alto).w;
       const tam = Math.min(Math.max(px, 0.62), Math.max(1.3, inicial)) / px;
       this.svg.style.setProperty("--marca", tam.toFixed(3));
-      const e = escala(c, this.soho.metrosPorUnidad, this.ancho);
+      const e = escala(c, this.soho.metrosPorUnidad, this.ancho, Math.min(150, this.ancho * 0.22));
       const barra = this.caja.querySelector(".escala");
       barra.firstElementChild.textContent = `${e.metros} metros`;
       barra.lastElementChild.style.width = `${e.px}px`;
