@@ -3,7 +3,7 @@
 import { esc, corto, plural, cartaHTML, repartoHTML } from "./fichas.js";
 import * as E from "./estampas.js";
 import { COLOR, bombaSVG } from "./bombas.js";
-import { CATEGORIAS, NOMBRE_CATEGORIA, REGLAS, EPIDEMIA } from "../engine/reglas.js";
+import { CATEGORIAS, NOMBRE_CATEGORIA, NOMBRE_NIVEL, REGLAS, EPIDEMIA } from "../engine/reglas.js";
 
 const PUNTOS = { 1: [[0, 0]], 2: [[-9, -9], [9, 9]], 3: [[-9, -9], [0, 0], [9, 9]], 4: [[-9, -9], [9, -9], [-9, 9], [9, 9]], 5: [[-9, -9], [9, -9], [0, 0], [-9, 9], [9, 9]], 6: [[-9, -9], [9, -9], [-9, 0], [9, 0], [-9, 9], [9, 9]] };
 export const dadosHTML = (d) => `<span class="dados" role="img" aria-label="Dados: ${d[0]} y ${d[1]}">${d.map((n) => `<svg viewBox="-20 -20 40 40"><rect x="-18" y="-18" width="36" height="36" rx="6"/>${PUNTOS[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.6"/>`).join("")}</svg>`).join("")}</span>`;
@@ -74,7 +74,7 @@ export function inicioHTML(guardada, ultimo = {}) {
   return `${titulo("Encontrad la fuente contaminada")}<p>El cólera ha llegado al Soho. Responded preguntas para ganar dinero, investigad las muertes y clausurad la fuente correcta antes de que sea tarde.</p>
     ${guardada ? `<p class="fila">${boton("retomar", `Continuar con ${esc(guardada.equipo)}, día ${guardada.dia}`, 'class="fuerte"')}</p><hr>` : ""}
     <form id="nueva"><label class="campo">Nombre del equipo<input name="equipo" maxlength="24" autocomplete="off" value="${esc(ultimo.equipo ?? "")}"></label>
-      <fieldset><legend>Preguntas</legend>${opcion("nivel", "nino", "Niño, de 12 a 16 años", n === "nino")}${opcion("nivel", "adulto", "Adulto", n === "adulto")}</fieldset>
+      <fieldset><legend>Preguntas</legend>${opcion("nivel", "nino", "Niño, de 12 a 16 años", n === "nino")}${opcion("nivel", "adulto", "Adulto", n === "adulto")}${opcion("nivel", "familiar", "Familiar, se elige en cada pregunta", n === "familiar")}</fieldset>
       <fieldset><legend>Dificultad</legend>${opcion("dificultad", "facil", "Fácil: 80 fallecimientos", d === "facil")}${opcion("dificultad", "normal", "Normal: 70", d === "normal")}${opcion("dificultad", "dificil", "Difícil: 60", d === "dificil")}</fieldset>
       <fieldset><legend>Tiempo para responder</legend>${opcion("reloj", "si", "60 segundos", ultimo.reloj !== false)}${opcion("reloj", "no", "Sin reloj", ultimo.reloj === false)}</fieldset>
       ${boton("nueva", guardada ? "Empezar otra partida" : "Empezar", guardada ? "" : 'class="fuerte"')}</form>`;
@@ -87,9 +87,16 @@ export function categoriaHTML(v) {
   }).join("")}</div><p class="tenue">Dos aciertos en una categoría abren su prueba, más difícil. Al superarla ganáis una bomba de colección. Con tres, la Junta deja clausurar. Para ganar hacen falta las cinco.</p>`;
 }
 
+/** Modo familiar: para quién es la pregunta que va a salir. */
+export function nivelHTML(v) {
+  const c = v.pendiente;
+  return `<p><i class="color" style="background:${COLOR[c]}"></i>${NOMBRE_CATEGORIA[c]}${v.progreso[c].prueba ? ". Prueba por la bomba de colección" : ""}</p>${titulo("¿Para quién es la pregunta?")}
+    <div class="niveles">${boton("elegirNivel", "<b>Niño</b><span>De 12 a 16 años</span>", 'data-nivel="nino"')}${boton("elegirNivel", "<b>Adulto</b><span>Más difícil</span>", 'data-nivel="adulto"')}</div>`;
+}
+
 export function preguntaHTML(v) {
   const q = v.pregunta, hecha = v.fase === "respuesta";
-  const cabeza = `<div class="cabeza"><div><p><i class="color" style="background:${COLOR[q.categoria]}"></i>${NOMBRE_CATEGORIA[q.categoria]}${q.prueba ? ". Prueba por la bomba de colección" : ""}</p>${titulo(esc(q.enunciado))}</div>${!hecha && v.reloj ? relojHTML : ""}</div>`;
+  const cabeza = `<div class="cabeza"><div><p><i class="color" style="background:${COLOR[q.categoria]}"></i>${NOMBRE_CATEGORIA[q.categoria]}${v.nivel === "familiar" ? `, ${NOMBRE_NIVEL[q.nivel]}` : ""}${q.prueba ? ". Prueba por la bomba de colección" : ""}</p>${titulo(esc(q.enunciado))}</div>${!hecha && v.reloj ? relojHTML : ""}</div>`;
   const lista = `<div class="lista opciones${hecha ? " hechas" : ""}">${q.opciones.map((o, i) => {
     const clase = !hecha ? "" : i === q.correcta ? "bien" : i === q.elegida ? "mal" : "apagada";
     return boton("responder", `<b>${"ABCD"[i]}</b><span>${esc(o)}</span>${clase === "bien" ? "<span>Correcta</span>" : clase === "mal" ? "<span>Vuestra respuesta</span>" : ""}`, `data-opcion="${i}" class="${clase}"${hecha ? " disabled" : ""}`);

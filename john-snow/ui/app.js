@@ -67,7 +67,7 @@ async function empezar() {
     clearInterval(cuenta);
     if (!encima && v.fase === "pregunta") empezarMusica(); else pararMusica();
     const html = encima === "inicio" ? inicio() : encima === "corcho" ? corchoHTML(v, soho) : encima === "escena" ? P.escenaHTML(v, soho, paso) : encima === "clausura" ? P.clausuraHTML(v, fuenteElegida()) : encima === "historia" ? P.historiaHTML() : encima === "plano" ? ""
-      : { categoria: () => P.categoriaHTML(v), pregunta: () => P.preguntaHTML(v), respuesta: () => P.conCarta(P.preguntaHTML(v), v, soho), acciones: () => "", parte: () => P.parteHTML(v), fin: () => P.finHTML(v, soho) }[v.fase]();
+      : { categoria: () => P.categoriaHTML(v), nivel: () => P.nivelHTML(v), pregunta: () => P.preguntaHTML(v), respuesta: () => P.conCarta(P.preguntaHTML(v), v, soho), acciones: () => "", parte: () => P.parteHTML(v), fin: () => P.finHTML(v, soho) }[v.fase]();
     carta.classList.toggle("corcho", encima === "corcho"); carta.hidden = !html; carta.innerHTML = html; carta.scrollTop = 0;
     if (html) carta.focus({ preventScroll: true });
     if (encima === "corcho") { tenderHilos(carta); document.fonts?.ready.then(() => encima === "corcho" && tenderHilos(carta)); }
@@ -98,6 +98,7 @@ async function empezar() {
     nueva: () => { const d = Object.fromEntries(new FormData($("#nueva"))); entrar(motor.crear({ ...d, reloj: d.reloj === "si" })); },
     retomar: () => { const g = leer(); if (g) entrar(g); },
     elegirCategoria: (b) => jugar({ tipo: "elegirCategoria", categoria: b.dataset.categoria }),
+    elegirNivel: (b) => jugar({ tipo: "elegirNivel", nivel: b.dataset.nivel }),
     responder: (b) => jugar({ tipo: "responder", opcion: +b.dataset.opcion }),
     continuar: () => jugar({ tipo: "continuar" }), caso: () => jugar({ tipo: "caso" }), terminarDia: () => jugar({ tipo: "terminarDia" }),
     abasto: () => jugar({ tipo: "abasto", calle: calleElegida().id }), medida: (b) => jugar({ tipo: "medida", cual: b.dataset.cual }),

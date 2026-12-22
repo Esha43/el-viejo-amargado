@@ -1,9 +1,9 @@
 // Motor de reglas. No sabe nada de pantallas: recibe una partida y una acción, y devuelve la partida siguiente.
 // La partida es un objeto que se puede guardar como JSON. La pantalla solo debe usar `vista`, que no lleva secretos.
 //
-// Un día: categoria → pregunta → respuesta (dos veces) → acciones → parte → día siguiente, o fin.
+// Un día: categoria → (nivel, en el modo familiar) → pregunta → respuesta (dos veces) → acciones → parte → día siguiente, o fin.
 import { azar, uno, dosDados, barajar } from "./azar.js";
-import { REGLAS as P, CATEGORIAS, NIVELES, LIMITE_MUERTES } from "./reglas.js";
+import { REGLAS as P, CATEGORIAS, NIVELES, MODOS, LIMITE_MUERTES } from "./reglas.js";
 import { sembrar, avanzar, porcentajes, cuotas } from "./epidemia.js";
 import { elegirPregunta } from "./preguntas.js";
 
@@ -21,11 +21,11 @@ export function crearMotor({ soho, preguntas }) {
   const ids = new Set(soho.fuentes.map((f) => f.id)), calles = new Map(soho.calles.map((c, i) => [c.id, i]));
 
   function crear({ equipo = "", nivel = "adulto", dificultad = "normal", reloj = true, semilla = Math.floor(Math.random() * 2 ** 31), exposicion = {}, fuente } = {}) {
-    exigir(NIVELES.includes(nivel), "Elige un nivel de preguntas."); exigir(dificultad in LIMITE_MUERTES, "Elige una dificultad.");
+    exigir(MODOS.includes(nivel), "Elige un nivel de preguntas."); exigir(dificultad in LIMITE_MUERTES, "Elige una dificultad.");
     const G = {
       version: VERSION, azar: semilla | 0, equipo: String(equipo).trim().slice(0, 24) || "Sin nombre", nivel, dificultad, reloj, exposicion, hechas: [],
       fase: "categoria", ronda: 1, turno: 1, dinero: P.dineroInicial, acciones: P.accionesPorRonda,
-      progreso: Object.fromEntries(CATEGORIAS.map((c) => [c, { aciertos: 0, bomba: false }])), usadas: [], pregunta: null, respondidas: 0, acertadas: 0,
+      progreso: Object.fromEntries(CATEGORIAS.map((c) => [c, { aciertos: 0, bomba: false }])), usadas: [], pendiente: null, pregunta: null, respondidas: 0, acertadas: 0,
       casos: [], abasto: {}, clausuradas: {}, niveles: { higiene: 0, asistencia: 0, agua: 0 }, cartas: [], control: 0, ultimo: null, parte: null, fin: null,
     };
     sembrar(G, soho, fuente);
@@ -54,13 +54,23 @@ export function crearMotor({ soho, preguntas }) {
     return { categoria, tipo: "sanos", fuentes: [otra], grupo: uno(GRUPOS.filter((g) => !dichos.has(g)), R) };
   }
 
+  function preguntar(G, categoria, nivel, R) {
+    const prueba = tocaPrueba(G, categoria), p = elegirPregunta(preguntas, { categoria, nivel, prueba, usadas: G.usadas, exposicion: G.exposicion }, R);
+    G.usadas.push(p.id);
+    G.pregunta = { id: p.id, categoria, prueba, orden: barajar([0, 1, 2, 3], R), elegida: null };
+    G.fase = "pregunta";
+  }
+
   const jugadas = {
     elegirCategoria(G, { categoria }, R) {
       exigir(G.fase === "categoria", "Ahora no toca elegir categoría."); exigir(CATEGORIAS.includes(categoria), "Esa categoría no existe.");
-      const prueba = tocaPrueba(G, categoria), p = elegirPregunta(preguntas, { categoria, nivel: G.nivel, prueba, usadas: G.usadas, exposicion: G.exposicion }, R);
-      G.usadas.push(p.id);
-      G.pregunta = { id: p.id, categoria, prueba, orden: barajar([0, 1, 2, 3], R), elegida: null };
-      G.fase = "pregunta";
+      if (G.nivel === "familiar") { G.pendiente = categoria; G.fase = "nivel"; } else preguntar(G, categoria, G.nivel, R);
+    },
+    /** Solo en el modo familiar, con la categoría ya elegida. */
+    elegirNivel(G, { nivel }, R) {
+      exigir(G.fase === "nivel", "Ahora no toca elegir nivel."); exigir(NIVELES.includes(nivel), "Ese nivel no existe.");
+      const categoria = G.pendiente;
+      G.pendiente = null; preguntar(G, categoria, nivel, R);
     },
     /** `opcion` es la posición en pantalla, de 0 a 3. `null` significa que se acabó el tiempo. */
     responder(G, { opcion }, R) {
@@ -152,8 +162,9 @@ export function crearMotor({ soho, preguntas }) {
       casos: G.casos, abasto: G.abasto, abastoHoy: abastoHoy(G), clausuradas: G.clausuradas, niveles: G.niveles, cartas: G.cartas, ultimo: G.ultimo, parte: G.parte,
       bombas: bombas(G), progreso: Object.fromEntries(CATEGORIAS.map((c) => [c, { ...G.progreso[c], prueba: tocaPrueba(G, c) }])),
       costes: { ...P.coste, clausura: costeClausura(G) }, respondidas: G.respondidas, acertadas: G.acertadas,
+      pendiente: G.pendiente ?? null,
       pregunta: q && {
-        categoria: q.categoria, prueba: q.prueba, enunciado: p.enunciado, opciones: q.orden.map((i) => p.respuestas[i]),
+        categoria: q.categoria, nivel: p.nivel, prueba: q.prueba, enunciado: p.enunciado, opciones: q.orden.map((i) => p.respuestas[i]),
         ...(G.fase === "respuesta" && { elegida: q.elegida, correcta: q.correcta, acierto: q.acierto, premio: q.premio, carta: q.carta, explicacion: p.explicacion, fuente: p.fuente }),
       },
       fin: fin ? { ...G.fin, fuente: G.secreto.fuente, casos: [...G.casos, ...G.secreto.ocultos], abasto: Object.fromEntries(soho.calles.map((c, i) => [c.id, porcentajes(G.secreto.inicial[i], soho.fuentes)])) } : null,

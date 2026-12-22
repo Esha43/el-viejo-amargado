@@ -193,6 +193,9 @@ fieldset input:focus-visible + span { outline: 3px solid var(--azul); outline-of
 .lista button { display: flex; align-items: center; gap: 12px; text-align: left; min-height: max(48px, calc(var(--u) * 3.7)); }
 .lista button > span:nth-child(2) { flex: 1; }
 .lista .color { margin: 0; }
+.niveles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.niveles button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: max(110px, calc(var(--u) * 10)); }
+.niveles b { font-size: 1.5em; font-weight: 400; font-family: var(--titulo); }
 .hechas { gap: 6px; }
 .hechas button { min-height: max(40px, calc(var(--u) * 2.8)); padding-block: 3px; }
 .opciones button:disabled { color: var(--tinta); border: 1px solid var(--linea); }

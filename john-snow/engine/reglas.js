@@ -2,6 +2,9 @@
 export const CATEGORIAS = ["historia", "geografia", "ciencias", "quimica", "cultura"];
 export const NOMBRE_CATEGORIA = { historia: "Historia", geografia: "Geografía", ciencias: "Ciencias", quimica: "Química", cultura: "Cultura general" };
 export const NIVELES = ["nino", "adulto"];
+export const NOMBRE_NIVEL = { nino: "Niño", adulto: "Adulto" };
+/** Modos de preguntas de una partida. En el familiar, el equipo elige el nivel antes de cada pregunta. */
+export const MODOS = [...NIVELES, "familiar"];
 export const LIMITE_MUERTES = { facil: 80, normal: 70, dificil: 60 };
 
 export const REGLAS = {

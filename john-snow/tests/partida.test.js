@@ -33,6 +33,24 @@ test("acertar da 3 £ y avanza; fallar o agotar el tiempo no da nada", () => {
   assert.equal(G.dinero, 11); assert.equal(M.vista(G).pregunta.acierto, false); assert.equal(G.progreso.quimica.aciertos, 1);
 });
 
+test("modo familiar: el nivel se elige antes de cada pregunta, también en las pruebas", () => {
+  let G = M.crear({ semilla: 6, nivel: "familiar" });
+  no(G, { tipo: "elegirNivel", nivel: "nino" }, /no toca/);
+  G.progreso.historia.aciertos = 2;
+  for (const nivel of ["nino", "adulto"]) {
+    G = hacer(G, { tipo: "elegirCategoria", categoria: "historia" });
+    assert.deepEqual([G.fase, G.pregunta, M.vista(G).pendiente], ["nivel", null, "historia"]);
+    assert.match(Pantallas.nivelHTML(M.vista(G)), /Prueba por la bomba/);
+    no(G, { tipo: "elegirNivel", nivel: "familiar" }, /no existe/); no(G, { tipo: "responder", opcion: 0 }, /ninguna pregunta/);
+    G = hacer(G, { tipo: "elegirNivel", nivel });
+    const p = preguntas.find((x) => x.id === G.pregunta.id);
+    assert.deepEqual([G.fase, G.pendiente, p.nivel, p.dificultad, G.pregunta.prueba], ["pregunta", null, nivel, 2, true]);
+    assert.match(Pantallas.preguntaHTML(M.vista(G)), nivel === "nino" ? /Historia, Niño/ : /Historia, Adulto/);
+    G = hacer(G, { tipo: "responder", opcion: null }, "continuar");
+  }
+  no(M.crear({ semilla: 6 }), { tipo: "elegirNivel", nivel: "nino" }, /no toca/);
+});
+
 test("dos aciertos abren la prueba, que da bomba y carta en vez de dinero, y se puede repetir", () => {
   let G = aAcciones(M.crear({ semilla: 3 }), true);
   assert.equal(G.dinero, 14);
@@ -95,7 +113,7 @@ test("la vista pública no contiene la fuente, los casos ocultos ni la respuesta
   const v = M.vista(G), texto = JSON.stringify(v);
   assert.ok(!("secreto" in v) && !("azar" in v) && !("usadas" in v) && v.fin === null);
   assert.equal(JSON.stringify(v).match(/"(fuente|secreto|culpable|correcta)":/), null);
-  assert.deepEqual(Object.keys(v.pregunta).sort(), ["categoria", "enunciado", "opciones", "prueba"]);
+  assert.deepEqual(Object.keys(v.pregunta).sort(), ["categoria", "enunciado", "nivel", "opciones", "prueba"]);
   for (const c of G.secreto.ocultos) assert.ok(!texto.includes(`"nombre":"${c.nombre}","edad":${c.edad},`));
   G = hacer(preparada({ fuente: "dean" }), { tipo: "clausurar", fuente: "dean" });
   assert.ok(!/culpable|acert(ó|aste)|control"/.test(JSON.stringify(M.vista(G))));
