@@ -6,7 +6,8 @@ Juego de mesa cooperativo sobre el brote de cólera del Soho de Londres en 1854.
 - `data/`: plano (ver `LICENCIA.md`) y preguntas.
 - `ui/`: tablero, fichas, pantallas, escenas de las acciones (`estampas.js`), corcho de pistas (`corcho.js`), bombas de colección (`bombas.js`) y sonido generado al momento (`sonido.js`).
 - `net/`: la sala de móviles. `sala.js` es solo lógica (portavoz, votos, qué puede pedir cada móvil) y se prueba sin red. `red.js` es la conexión, con PeerJS. `peerjs.min.js` (PeerJS 1.5.4) y `qrcode.js` (qrcode-generator 2.0.4) son bibliotecas de terceros con licencia MIT.
-- `herramientas/`: `simular.js` juega partidas automáticas para comprobar el equilibrio; `construir_mapa.py` genera el plano.
+- `fonts/`: IM Fell English y Old Standard TT, con licencia SIL Open Font (ver los archivos de licencia).
+- `herramientas/`: `version.js` prepara la copia para jugar sin internet; `simular.js` juega partidas automáticas para comprobar el equilibrio; `construir_mapa.py` genera el plano.
 
 `npm test` pasa las pruebas en unos veinte segundos. Entre ellas hay partidas jugadas al azar (`tests/azar.test.js`), que buscan estados imposibles, y un control del equilibrio (`tests/equilibrio.test.js`).
 
@@ -32,6 +33,19 @@ La tele abre `index.html` y pulsa «Jugar con móviles»; los móviles escanean 
 - Hace falta internet, porque los dispositivos se encuentran con el servicio público de PeerJS. Sin él se puede jugar desde la tele.
 
 Para probar sin ese servicio: `npx peerjs --port 9000 --path /` y abrir `index.html?peer=localhost:9000`.
+
+## Instalar y jugar sin internet
+
+`manifest.json` y `sw.js` permiten instalar el juego y abrirlo sin conexión. La primera visita guarda el juego entero, letras incluidas. Sin internet se juega desde la tele; los móviles sí lo necesitan.
+
+- **Después de cambiar cualquier archivo del juego hay que ejecutar `npm run version`.** Escribe en `sw.js` la lista de archivos y una versión que sale de su contenido. Si se olvida, los aparatos seguirían con la versión anterior; una prueba falla para avisarlo.
+- La versión nueva se descarga aparte y la portada enseña «Actualizar». Nunca cambia a mitad de partida. Los móviles que ya tienen copia se ponen al día solos.
+- En una dirección local no se guarda copia, para no estorbar al programar. Se activa con `index.html?copia`.
+- En la misma web hay otros juegos. Cada `sw.js` borra solo sus propias copias.
+
+## Manejo en la tele
+
+`ui/mando.js` mueve el foco con las flechas a lo más cercano, y OK pulsa. Al elegir una calle, una casa o una fuente en el plano, el foco pasa a la acción que sirve para ella. La tecla de volver cierra lo que está delante o lleva a las acciones. En pantalla completa caben más cosas: hay un botón junto al del sonido. Mientras hay una partida abierta se pide a la pantalla que no se apague.
 
 ## Equipos
 

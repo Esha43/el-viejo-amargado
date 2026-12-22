@@ -6,8 +6,10 @@
   <meta name="theme-color" content="#ecdcb9">
   <title>John Snow</title>
   <meta name="claude:search" content="John Snow, juego de mesa cooperativo sobre el brote de cólera del Soho de Londres en 1854. El equipo responde preguntas, gana dinero y bombas, descubre fallecimientos en un plano victoriano, investiga de qué fuente bebe cada calle y clausura la contaminada antes de que la epidemia venza.">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/icono-192.png">
+  <link rel="apple-touch-icon" href="img/icono-192.png">
+  <link rel="stylesheet" href="css/fuentes.css">
   <link rel="stylesheet" href="css/tema.css">
 </head>
 <body>
@@ -16,7 +18,8 @@
     <div id="plano" tabindex="0" aria-label="Plano del Soho. Flechas para moverse, más y menos para el zoom, cero para verlo entero."></div>
     <section id="votos" aria-live="polite" hidden></section>
     <aside id="hoja">
-      <header><div><h1>John Snow</h1><p id="lugar">Soho, Londres, 1854</p><button type="button" id="abrir-sala" class="leve" data-hacer="sala" hidden></button></div><nav><button type="button" id="abrir-corcho" data-hacer="corcho" hidden>Corcho</button><button type="button" id="sonido" data-hacer="sonido" aria-label="Sonido"></button><button type="button" id="salir" class="leve" hidden>Salir</button></nav></header>
+      <header><div><h1>John Snow</h1><p id="lugar">Soho, Londres, 1854</p><button type="button" id="abrir-sala" class="leve" data-hacer="sala" hidden></button></div><nav><button type="button" id="instalar" class="leve" data-hacer="instalar" hidden>Instalar</button><button type="button" id="abrir-corcho" data-hacer="corcho" hidden>Corcho</button><button type="button" id="sonido" data-hacer="sonido" aria-label="Sonido"></button><button type="button" id="completa" data-hacer="completa" aria-label="Pantalla completa" hidden></button><button type="button" id="salir" class="leve" hidden>Salir</button></nav></header>
+      <p id="novedad" role="status" hidden>Hay una versión nueva del juego. <button type="button" data-hacer="actualizar">Actualizar</button></p>
       <div id="estado"></div>
       <section id="ficha" aria-live="polite"><p>Desplegando el plano…</p></section>
       <section id="acciones" aria-label="Acciones" hidden></section>

@@ -8,6 +8,8 @@ import { vitrinaHTML } from "./bombas.js";
 import { sonar, empezarMusica, pararMusica, alternarSonido, hayaSonido } from "./sonido.js";
 import { salaHTML, votosHTML } from "./sala.js";
 import { equiposHTML, preguntasHTML } from "./equipos.js";
+import { guardarCopia } from "./version.js";
+import { ponerMando, esVolver } from "./mando.js";
 import { Sala } from "../net/sala.js";
 import { RedTele, nuevoCodigo } from "../net/red.js";
 import { crearMotor, Prohibido, VERSION } from "../engine/partida.js";
@@ -54,7 +56,13 @@ async function empezar() {
   // La sala de móviles, si está abierta. `red` es el estado de la conexión; `quien`, lo que votó cada persona en la última pregunta.
   let sala = null, red = null, codigo = "", estadoRed = "", quien = [], finReloj = 0;
   const VACIA = { casos: [], abasto: {}, clausuradas: {}, cartas: [] };
-  const tablero = new Tablero({ caja: $("#plano"), soho, base, alElegir: (s) => { sel = s; pintarHoja(); $("#ficha").scrollTop = 0; } });
+  const tablero = new Tablero({ caja: $("#plano"), soho, base, alElegir: (s, conTeclas) => {
+    sel = s; pintarHoja(); $("#ficha").scrollTop = 0;
+    // Con el mando, después de elegir en el plano toca decidir: el foco pasa a la acción que sirve para eso.
+    if (conTeclas) $(`#acciones [data-hacer=${s.tipo === "fuente" ? "pedirClausura" : "abasto"}]:not(:disabled)`)?.focus();
+  } });
+  // Lo que ofrece el navegador: instalar el juego y cambiar a una versión nueva. Solo se enseña en la portada.
+  let instalacion = null, actualizar = null;
 
   const calleElegida = () => {
     const id = sel?.tipo === "calle" ? sel.id : sel?.tipo === "casa" ? soho.domicilios.find((d) => d.id === sel.id).calle : null;
@@ -70,7 +78,7 @@ async function empezar() {
     // Con el reloj en marcha tampoco se abre la sala, por lo mismo que el corcho.
     $("#abrir-sala").hidden = !sala; $("#abrir-sala").disabled = Boolean(jugando && v.fase === "pregunta"); $("#abrir-sala").textContent = sala ? `Sala ${codigo}, ${n} ${n === 1 ? "móvil" : "móviles"}` : "";
     $("#lugar").textContent = jugando ? `Equipo ${v.equipo}` : "Soho, Londres, 1854";
-    $("#salir").hidden = !jugando;
+    $("#salir").hidden = !jugando; $("#instalar").hidden = jugando || !instalacion; $("#novedad").hidden = jugando || !actualizar;
     // Con el reloj en marcha no se abre: volver a la pregunta lo pondría otra vez a 60.
     $("#abrir-corcho").hidden = !jugando || v.fase === "pregunta"; $("#abrir-corcho").textContent = jugando ? `Corcho (${pistas(v)})` : "";
     $("#hoja").classList.toggle("gastando", Boolean(jugando && (v.fase === "acciones" || encima === "plano")));
@@ -90,6 +98,13 @@ async function empezar() {
     const si = hayaSonido(), b = $("#sonido");
     b.setAttribute("aria-pressed", si); b.title = si ? "Silenciar" : "Activar el sonido";
     b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.500v5h4l5 4v-13l-5 4Z${si ? "M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" : "M16 9.500l5 5M21 9.500l-5 5"}"/></svg>`;
+  }
+  function pintarCompleta() {
+    const si = Boolean(document.fullscreenElement), b = $("#completa");
+    // Instalado ya se abre sin las barras del navegador.
+    b.hidden = !document.fullscreenEnabled || (!si && matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches);
+    b.title = si ? "Salir de la pantalla completa" : "Pantalla completa"; b.setAttribute("aria-pressed", si);
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${si ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"}"/></svg>`;
   }
   /** Lo que se oye tras una jugada. */
   function ambientar(accion) {
@@ -141,7 +156,7 @@ async function empezar() {
     if (v.fase === "fin") tablero.elegir({ tipo: "fuente", id: v.fin.fuente });
     sala?.nuevaDecision();
   }
-  function entrar(partida) { G = partida; v = motor.vista(G); sel = null; encima = null; apuntar(); tablero.elegir(null); tablero.zoom(0); pintar(); sala?.nuevaDecision(); }
+  function entrar(partida) { G = partida; v = motor.vista(G); sel = null; encima = null; apuntar(); tablero.elegir(null); tablero.zoom(0); pintar(); sala?.nuevaDecision(); despierta(); }
   /** Guarda la partida abierta en su equipo. */
   function apuntar() { if (donde && Q.equipoDe(D, donde.equipo)) guardarEquipos(Q.guardarPartida(D, donde.equipo, { id: donde.partida, G, ahora: Date.now(), grupoDe })); }
   /** El equipo con ese nombre, creado si hace falta. */
@@ -192,8 +207,8 @@ async function empezar() {
     red.abrir(); pintarSala(); despierta();
   }
   function guardarSala() { try { localStorage.setItem(CLAVE_SALA, JSON.stringify({ codigo, hora: Date.now(), miembros: sala.miembros.map(({ token, nombre }) => ({ token, nombre })) })); } catch { /* sin guardar: al recargar habrá que abrir otra */ } }
-  /** Que la tele no se apague mientras se juega con los móviles. */
-  function despierta() { if (sala && !document.hidden) navigator.wakeLock?.request("screen").catch(() => {}); }
+  /** Que la tele no se apague mientras se juega. */
+  function despierta() { if ((sala || donde) && !document.hidden) navigator.wakeLock?.request("screen").catch(() => {}); }
   function pintarSala() {
     pintarHoja();
     if (encima === "sala") { if (sala) carta.innerHTML = panelSala(); }
@@ -243,6 +258,8 @@ async function empezar() {
     exportarPreguntas: () => descargar("john-snow-preguntas.json", JSON.stringify(banco, null, 1), "application/json"),
     exportarCSV: () => descargar("john-snow-preguntas.csv", exportarCSV(banco), "text/csv"),
     quitarPropias: () => { cambiarBanco([]); quitarRotas(); mostrar({ aviso: { texto: "Quedan solo las preguntas del juego." } }); },
+    completa: () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); },
+    instalar: async () => { const i = instalacion; instalacion = null; await i.prompt(); pintarHoja(); }, actualizar: () => actualizar(),
     salir: () => { encima = "inicio"; donde = null; sel = null; tablero.elegir(null); pintar(); sala?.nuevaDecision(); },
   };
   const hoy = () => new Date().toLocaleDateString("sv"); // año-mes-día
@@ -281,10 +298,21 @@ async function empezar() {
     if (e.target.matches("input, select")) return;
     const n = "1234".indexOf(e.key);
     if (n >= 0 && v?.fase === "pregunta" && !encima) carta.querySelector(`[data-opcion="${n}"]`).click();
-    if (e.key === "Enter" && e.target === carta && encima === "escena") { e.preventDefault(); pedir.seguirEscena(); }
-    if (e.key === "Escape" && CAPAS.includes(encima)) pedir.cerrarCorcho();
-    if (e.key === "Escape" && encima === "clausura") pedir.cerrarCarta();
+    // Donde solo cabe seguir, vale con pulsar OK sin buscar el botón. Una tecla mantenida no cuenta.
+    if (e.key === "Enter" && e.target === carta && !e.repeat && (encima === "escena" || (!encima && ["respuesta", "parte"].includes(v.fase)))) { e.preventDefault(); carta.querySelector(".fuerte").click(); }
   });
+  // La tecla de volver cierra lo que está delante. Si no hay nada, lleva a las acciones.
+  document.addEventListener("keydown", (e) => {
+    if (!esVolver(e)) return;
+    const cerrar = CAPAS.includes(encima) ? pedir.cerrarCorcho : { clausura: pedir.cerrarCarta, historia: pedir.volverFin, plano: pedir.volverFin }[encima];
+    if (cerrar) { e.preventDefault(); return cerrar(); }
+    if (carta.hidden) { e.preventDefault(); $("#acciones button:not(:disabled)")?.focus(); }
+  });
+  ponerMando({ plano: $("#plano"), carta, hoja: $("#hoja"), tablero });
+  document.addEventListener("fullscreenchange", pintarCompleta); pintarCompleta();
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); instalacion = e; pintarHoja(); });
+  addEventListener("appinstalled", () => { instalacion = null; pintarHoja(); navigator.storage?.persist?.().catch(() => {}); }); // que el navegador no borre los equipos
+  guardarCopia((cambiar) => { actualizar = cambiar; pintarHoja(); });
   addEventListener("resize", () => encima === "corcho" && tenderHilos(carta));
   // Al cambiar de pestaña o apagar la pantalla, la música se calla.
   document.addEventListener("visibilitychange", () => { if (document.hidden) return pararMusica(); despierta(); if (v && !encima && v.fase === "pregunta") empezarMusica(); });

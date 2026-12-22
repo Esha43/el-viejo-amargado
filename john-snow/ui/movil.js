@@ -7,6 +7,7 @@ import { MEDIDAS, inicioHTML, nuevaHTML, ponerEquipo, leerNueva } from "./pantal
 import { COLOR, bombaSVG } from "./bombas.js";
 import { icono } from "./estampas.js";
 import { textoAccion } from "./sala.js";
+import { ponerAlDia } from "./version.js";
 
 const $ = (s) => document.querySelector(s), CLAVE = "john-snow:movil";
 const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) ?? {}; } catch { return {}; } };
@@ -169,3 +170,4 @@ try {
   const d = leer();
   if (d.dentro && d.nombre && (!deEnlace || deEnlace === d.codigo)) conectar(d.codigo, d.nombre); else entrada();
 } catch (e) { console.error(e); $("#hoja-movil").innerHTML = "<h2>No se ha podido abrir</h2><p>Comprueba la conexión y vuelve a cargar la página.</p>"; }
+ponerAlDia();
