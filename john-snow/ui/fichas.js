@@ -14,6 +14,9 @@ export function agruparCasos(casos) {
 const barras = (filas) => `<div class="barras">${filas.map(([n, p]) => `<span>${esc(n)}</span><i><b style="width:${p}%"></b></i><strong>${p} %</strong>`).join("")}</div>`;
 const buscar = (lista, id) => lista.find((x) => x.id === id);
 
+/** Barras con las fuentes de una calle. */
+export const repartoHTML = (abasto, soho) => barras(abasto.map((a) => [corto(buscar(soho.fuentes, a.fuente).nombre), a.pct]));
+
 /** Texto de una carta de excepción. */
 export function cartaHTML(c, soho) {
   const n = c.fuentes.map((f) => `<b>${esc(buscar(soho.fuentes, f).nombre)}</b>`);
@@ -27,7 +30,7 @@ export function fichaHTML(sel, vista, soho) {
     return cartas.length ? `<h2>Cartas de excepción</h2><ul class="cartas">${cartas.map((c) => `<li>${cartaHTML(c, soho)}</li>`).join("")}</ul>`
       : '<h2>Elige algo en el plano</h2><p class="tenue">Toca un caso, una fuente o una calle para ver su ficha. Aquí se guardarán también las cartas de excepción.</p>';
   }
-  const reparto = (calle) => barras(vista.abasto[calle].map((a) => [corto(buscar(soho.fuentes, a.fuente).nombre), a.pct]));
+  const reparto = (calle) => repartoHTML(vista.abasto[calle], soho);
   if (sel.tipo === "casa") {
     const d = buscar(soho.domicilios, sel.id), calle = buscar(soho.calles, d.calle), cs = vista.casos.filter((c) => c.domicilio === sel.id);
     return `<h2>${esc(calle.nombre)}, ${d.num}</h2><ul class="casos">${cs.map((c) => `<li><b>${esc(c.nombre)}</b>, ${plural(c.edad, "año", "años")}<br><span class="tenue">${c.oficio ? `Trabajaba en ${esc(c.oficio)}. ` : ""}Falleció el día&nbsp;${c.dia}.</span></li>`).join("")}</ul>

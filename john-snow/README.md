@@ -4,7 +4,7 @@ Juego de mesa cooperativo sobre el brote de cólera del Soho de Londres en 1854.
 
 - `engine/`: reglas, sin pantallas. `partida.js` recibe una partida y una jugada y devuelve la partida siguiente. La pantalla solo usa `vista()`, que no lleva secretos. Los números ajustables están en `reglas.js`. `epidemia.js` es provisional hasta la Fase 4.
 - `data/`: plano (ver `LICENCIA.md`) y preguntas.
-- `ui/`: tablero, fichas y pantallas.
+- `ui/`: tablero, fichas, pantallas, escenas de las acciones (`estampas.js`) y corcho de pistas (`corcho.js`).
 - `herramientas/`: `simular.js` juega partidas automáticas para comprobar el equilibrio; `construir_mapa.py` genera el plano.
 
 `npm test` pasa las pruebas. `node herramientas/simular.js 300` tarda unos dos minutos.

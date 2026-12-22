@@ -1,7 +1,8 @@
 // Pantallas de la partida. Cada función recibe la vista pública y devuelve HTML; no guardan nada.
 // Los botones llevan `data-hacer` con el nombre de lo que piden. Lo interpreta ui/app.js.
-import { esc, corto, plural, cartaHTML } from "./fichas.js";
-import { CATEGORIAS, NOMBRE_CATEGORIA, REGLAS } from "../engine/reglas.js";
+import { esc, corto, plural, cartaHTML, repartoHTML } from "./fichas.js";
+import * as E from "./estampas.js";
+import { CATEGORIAS, NOMBRE_CATEGORIA, REGLAS, EPIDEMIA } from "../engine/reglas.js";
 
 const COLOR = { historia: "#7a4a24", geografia: "#27506f", ciencias: "#5f6240", quimica: "#a3701a", cultura: "#6d3a5c" };
 const PUNTOS = { 1: [[0, 0]], 2: [[-9, -9], [9, 9]], 3: [[-9, -9], [0, 0], [9, 9]], 4: [[-9, -9], [9, -9], [-9, 9], [9, 9]], 5: [[-9, -9], [9, -9], [0, 0], [-9, 9], [9, 9]], 6: [[-9, -9], [9, -9], [-9, 0], [9, 0], [-9, 9], [9, 9]] };
@@ -29,24 +30,37 @@ export function estadoHTML(v) {
 const MEDIDAS = { higiene: "Mejorar la higiene", asistencia: "Mejorar la asistencia", agua: "Repartir agua limpia" };
 /** @param elegido {calle, fuente}: nombres de lo elegido en el plano, si sirve para una acción. */
 export function accionesHTML(v, { calle, fuente }) {
-  const sinTurno = v.acciones < 1, fila = (hacer, texto, coste, impide, extra = "") => {
+  const sinTurno = v.acciones < 1, fila = (hacer, que, texto, coste, impide, extra = "") => {
     const no = impide || (sinTurno ? "sin acciones" : v.dinero < coste ? `faltan ${coste - v.dinero} £` : "");
-    return boton(hacer, `<span>${texto}</span><span>${no || `${coste} £`}</span>`, `${extra}${no ? " disabled" : ""}`);
+    return boton(hacer, `${E.icono(que)}<span>${texto}</span><span>${no || `${coste} £`}</span>`, `${extra}${no ? " disabled" : ""}`);
   };
   return `<p><b>${v.acciones ? `Podéis hacer ${plural(v.acciones, "acción", "acciones")} más hoy.` : "No quedan acciones hoy."}</b></p>
-    ${fila("caso", "Descubrir fallecimientos", v.costes.caso, v.porDescubrir ? "" : "no quedan")}
-    ${fila("abasto", calle ? `Investigar ${esc(calle.nombre)}` : "Investigar una calle", v.costes.abasto, !calle ? "elige una calle" : calle.vista ? "ya investigada" : "")}
-    ${Object.entries(MEDIDAS).map(([m, t]) => fila("medida", `${t} <i class="nivel" aria-label="nivel ${v.niveles[m]} de ${REGLAS.nivelesMax}">${"●".repeat(v.niveles[m])}${"○".repeat(REGLAS.nivelesMax - v.niveles[m])}</i>`, v.costes[m], v.niveles[m] >= REGLAS.nivelesMax ? "al máximo" : "", `data-cual="${m}"`)).join("")}
-    ${fila("pedirClausura", fuente ? `Clausurar ${esc(corto(fuente.nombre))}` : "Clausurar una fuente", v.costes.clausura, v.quesitos < REGLAS.quesitosJunta ? `pide ${REGLAS.quesitosJunta} quesitos` : !fuente ? "elige una fuente" : fuente.cerrada ? "ya clausurada" : "")}
+    ${fila("caso", "caso", "Descubrir fallecimientos", v.costes.caso, v.porDescubrir ? "" : "no quedan")}
+    ${fila("abasto", "abasto", calle ? `Investigar ${esc(calle.nombre)}` : "Investigar una calle", v.costes.abasto, !calle ? "elige una calle" : calle.vista ? "ya investigada" : "")}
+    ${Object.entries(MEDIDAS).map(([m, t]) => fila("medida", m, `${t} <i class="nivel" aria-label="nivel ${v.niveles[m]} de ${REGLAS.nivelesMax}">${"●".repeat(v.niveles[m])}${"○".repeat(REGLAS.nivelesMax - v.niveles[m])}</i>`, v.costes[m], v.niveles[m] >= REGLAS.nivelesMax ? "al máximo" : "", `data-cual="${m}"`)).join("")}
+    ${fila("pedirClausura", "clausura", fuente ? `Clausurar ${esc(corto(fuente.nombre))}` : "Clausurar una fuente", v.costes.clausura, v.quesitos < REGLAS.quesitosJunta ? `pide ${REGLAS.quesitosJunta} quesitos` : !fuente ? "elige una fuente" : fuente.cerrada ? "ya clausurada" : "")}
     ${boton("terminarDia", "Terminar el día", 'class="fuerte"')}`;
 }
 
-/** Resultado de la última acción. Investigar una calle no lo necesita: su ficha ya lo enseña. */
-export function avisoHTML(u, soho) {
-  if (!u) return "";
-  if (u.tipo === "caso") return `${dadosHTML(u.dados)}<span>${u.casas.length === 1 ? "Un fallecimiento descubierto." : `${u.casas.length} fallecimientos descubiertos.`}</span>`;
-  if (u.tipo === "medida") return `<span>${{ higiene: "La higiene mejora: habrá menos contagios.", asistencia: "La asistencia mejora: morirá menos gente.", agua: "Llega agua limpia: habrá menos contagios." }[u.cual]}</span>`;
-  return `<span>La fuente de ${esc(soho.fuentes.find((f) => f.id === u.fuente).nombre)} queda clausurada. Los próximos partes dirán si era la buena.</span>`;
+const EFECTO = {
+  higiene: (pct) => `Las calles se barren y se retiran los desechos. Desde hoy hay un <b>${pct} % menos de contagios</b> que sin esta mejora.`,
+  asistencia: (pct) => `Más médicos visitan a los enfermos. De quienes enfermen desde hoy, morirá un <b>${pct} % menos</b> que sin esta mejora. No evita contagios.`,
+  agua: (pct) => `Un carro reparte agua traída de fuera del barrio. Desde hoy hay un <b>${pct} % menos de contagios</b> que sin esta mejora.`,
+};
+/** Escena que se enseña después de cada acción. Al descubrir varios fallecimientos hay una por casa: `paso` dice cuál. */
+export function escenaHTML(v, soho, paso = 0) {
+  const u = v.ultimo, nombreCalle = (id) => soho.calles.find((c) => c.id === id).nombre;
+  const seguir = (texto = "Continuar") => boton("seguirEscena", texto, 'class="fuerte"');
+  if (u.tipo === "caso") {
+    const c = v.casos.slice(-u.casas.length)[paso], d = soho.domicilios.find((x) => x.id === c.domicilio), casa = { calle: nombreCalle(d.calle), num: d.num }, n = u.casas.length;
+    return `${E.interrogatorio(casa)}<div class="cabeza">${titulo(`${esc(casa.calle)}, ${casa.num}`)}${dadosHTML(u.dados)}</div>
+      <p>Habla ${E.quienResponde(casa)}: «Aquí vivía <b>${esc(c.nombre)}</b>. Tenía ${plural(c.edad, "año", "años")}${c.oficio ? ` y trabajaba en ${esc(c.oficio)}` : ""}. Murió el día&nbsp;${c.dia}».</p>
+      ${n > 1 ? `<p class="tenue">Fallecimiento ${paso + 1} de ${n}</p>` : ""}${seguir(paso + 1 < n ? "Ir a la siguiente casa" : undefined)}`;
+  }
+  if (u.tipo === "abasto") return `${E.colaDeAgua({ calle: nombreCalle(u.calle) })}${titulo(`De dónde bebía ${esc(nombreCalle(u.calle))}`)}${repartoHTML(v.abasto[u.calle], soho)}${seguir()}`;
+  if (u.tipo === "medida") return `${E.medida[u.cual]()}${titulo(`${MEDIDAS[u.cual]}, nivel ${u.nivel} de ${REGLAS.nivelesMax}`)}<p>${EFECTO[u.cual](Math.round(100 * (1 - EPIDEMIA[u.cual] ** u.nivel)))}</p>${seguir()}`;
+  const f = soho.fuentes.find((x) => x.id === u.fuente);
+  return `${E.clausura({ fuente: f.nombre, cerrada: true })}${titulo(`Fuente de ${esc(f.nombre)}, clausurada`)}<p>Un obrero quita la manivela y ya nadie puede sacar agua. Los próximos partes dirán si era la buena.</p>${seguir()}`;
 }
 
 const opcion = (nombre, valor, texto, marcado) => `<label><input type="radio" name="${nombre}" value="${valor}"${marcado ? " checked" : ""}><span>${texto}</span></label>`;
@@ -79,7 +93,7 @@ export function preguntaHTML(v) {
   const fallo = `${q.elegida === null ? "Se acabó el tiempo." : "No era esa."}${q.prueba ? " Podéis repetir la prueba otro día." : ""}`;
   const bien = q.prueba ? `¡Quesito de ${NOMBRE_CATEGORIA[q.categoria]}!` : `Acierto: ${q.premio} £ más.`;
   return `${cabeza}${titulo(esc(q.enunciado))}${lista}<p class="resultado">${q.acierto ? bien : fallo}</p><p>${esc(q.explicacion)} <a href="${esc(q.fuente)}" target="_blank" rel="noopener">Fuente</a></p>
-    ${q.carta ? `<div class="excepcion"><b>Carta de excepción</b><p></p></div>` : ""}${boton("continuar", "Continuar", 'class="fuerte"')}`;
+    ${q.carta ? `<div class="excepcion"><b>Carta de excepción, para el corcho</b><p></p></div>` : ""}${boton("continuar", "Continuar", 'class="fuerte"')}`;
 }
 /** La carta necesita los nombres de las fuentes, así que se añade aparte. */
 export const conCarta = (html, v, soho) => (v.pregunta?.carta ? html.replace("<p></p>", () => `<p>${cartaHTML(v.pregunta.carta, soho)}</p>`) : html);
@@ -92,7 +106,7 @@ export function parteHTML(v) {
 }
 
 export function clausuraHTML(v, fuente) {
-  return `${titulo(`¿Clausurar la fuente de ${esc(fuente.nombre)}?`)}<p>Cuesta ${v.costes.clausura} £ y no se puede deshacer. Si os equivocáis, sus vecinos beberán de otras fuentes y la siguiente clausura costará ${REGLAS.coste.recargoClausura} £ más.</p>
+  return `${E.clausura({ fuente: fuente.nombre })}${titulo(`¿Clausurar la fuente de ${esc(fuente.nombre)}?`)}<p>Cuesta ${v.costes.clausura} £ y no se puede deshacer. Si os equivocáis, sus vecinos beberán de otras fuentes y la siguiente clausura costará ${REGLAS.coste.recargoClausura} £ más.</p>
     <p class="fila">${boton("cerrarCarta", "Seguir investigando")}${boton("clausurar", "Clausurar", 'class="peligro"')}</p>`;
 }
 

@@ -5,6 +5,7 @@ import { crearMotor, Prohibido } from "../engine/partida.js";
 import { REGLAS as P, CATEGORIAS } from "../engine/reglas.js";
 import { fichaHTML } from "../ui/fichas.js";
 import * as Pantallas from "../ui/pantallas.js";
+import { corchoHTML, pistas } from "../ui/corcho.js";
 import { jugar, tanda } from "../herramientas/simular.js";
 
 const leer = (f) => JSON.parse(fs.readFileSync(new URL(`../data/${f}`, import.meta.url)));
@@ -73,7 +74,7 @@ test("clausurar: irreversible, sube 3 £ cada vez y el precio no delata si se ac
 test("los porcentajes de cada calle suman 100, con cuatro fuentes como mucho", () => {
   for (let s = 1; s <= 5; s++) {
     const G = hacer(preparada({ semilla: s }), ...soho.calles.map((c) => ({ tipo: "abasto", calle: c.id })));
-    for (const de of Object.values(M.vista(G).abasto)) { assert.equal(de.reduce((a, x) => a + x.pct, 0), 100); assert.ok(de.length <= 4 && de.every((x) => x.pct >= 5)); }
+    for (const de of Object.values(M.vista(G).abasto)) { assert.equal(de.reduce((a, x) => a + x.pct, 0), 100); assert.ok(de.every((x, i) => !i || x.pct <= de[i - 1].pct)); assert.ok(de.length <= 4 && de.every((x) => x.pct >= 5)); }
   }
 });
 
@@ -130,6 +131,16 @@ test("final: se gana con la fuente cerrada, cinco quesitos y dos partes buenos",
   assert.ok(!H.fin.gana && H.fin.motivo === "tiempo");
 });
 
+test("cada acción tiene su escena, con la casa o la fuente que toca", () => {
+  const G = preparada({ fuente: "dean" }), ver = (a, paso) => { const v = M.vista(hacer(G, a)), h = Pantallas.escenaHTML(v, soho, paso); assert.ok(h.includes("<svg") && !/undefined|NaN/.test(h), a.tipo); return [v, h]; };
+  const [v, h] = ver({ tipo: "caso" }), casa = soho.domicilios.find((d) => d.id === v.ultimo.casas[0]);
+  assert.ok(h.includes(soho.calles.find((c) => c.id === casa.calle).nombre) && h.includes(v.casos.at(-v.ultimo.casas.length).nombre));
+  for (const c of soho.calles) assert.ok(ver({ tipo: "abasto", calle: c.id })[1].includes(c.nombre));
+  for (const cual of ["higiene", "asistencia", "agua"]) assert.match(ver({ tipo: "medida", cual })[1], /1[268] % menos/);
+  assert.match(ver({ tipo: "clausurar", fuente: "dean" })[1], /CLAUSURADA/);
+  assert.equal(ver({ tipo: "clausurar", fuente: "dean" })[1].replaceAll("Dean", ""), ver({ tipo: "clausurar", fuente: "king" })[1].replaceAll("King", ""), "la escena no delata si se acertó");
+});
+
 test("final: sin hacer nada se pierde", () => {
   for (let s = 1; s <= 20; s++) { let G = M.crear({ semilla: s }); while (G.fase !== "fin") { G = hacer(aAcciones(G), "terminarDia"); if (G.fase === "parte") G = hacer(G, "continuar"); } assert.ok(!G.fin.gana && G.ronda <= P.rondasMax); }
 });
@@ -138,4 +149,13 @@ test("equilibrio: con un 65 % de aciertos se gana unas siete de cada diez", () =
   const r = tanda(150, { acierto: 0.65 });
   assert.ok(r.gana > 58 && r.gana < 84, JSON.stringify(r));
   assert.deepEqual(jugar(77), jugar(77));
+});
+
+test("el corcho pincha cartas, calles y fuentes descartadas sin revelar la culpable", () => {
+  const G = hacer(preparada({ fuente: "dean" }), { tipo: "abasto", calle: soho.calles[2].id }, { tipo: "clausurar", fuente: "dean" });
+  G.cartas = [{ categoria: "historia", tipo: "sanos", fuentes: ["king"], grupo: "Unas" }, { categoria: "quimica", tipo: "lejos", fuentes: ["dean", "broad"], lugar: "Chelsea" }];
+  const v = M.vista(G), h = corchoHTML(v, soho);
+  assert.equal(h.match(/data-hacer="verFuente"/g).length, 12); assert.equal(h.match(/Descartada/g).length, 1);
+  assert.ok(h.includes('data-hilos="dean broad"') && h.includes(soho.calles[2].nombre) && h.includes("Clausurada, día 1"));
+  assert.ok(!/undefined|NaN|contaminada|culpable/.test(h)); assert.equal(pistas(v), 3);
 });

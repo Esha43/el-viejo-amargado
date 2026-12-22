@@ -2,6 +2,7 @@
 import { Tablero } from "./tablero.js";
 import { fichaHTML } from "./fichas.js";
 import * as P from "./pantallas.js";
+import { corchoHTML, tenderHilos, pistas } from "./corcho.js";
 import { crearMotor, Prohibido, VERSION } from "../engine/partida.js";
 
 const $ = (s) => document.querySelector(s);
@@ -13,8 +14,8 @@ const leer = () => { try { const G = JSON.parse(localStorage.getItem(CLAVE)); re
 async function empezar() {
   const [soho, preguntas, base] = await Promise.all([traer("data/soho.json").then((r) => r.json()), traer("data/preguntas.json").then((r) => r.json()), traer("data/soho-base.svg").then((r) => r.text())]);
   const motor = crearMotor({ soho, preguntas }), carta = $("#carta");
-  // `encima` es una pantalla que no depende de la fase: inicio, clausura, historia o plano.
-  let G = null, v = null, sel = null, encima = "inicio", cuenta = 0;
+  // `encima` es una pantalla que no depende de la fase: inicio, escena, corcho, clausura, historia o plano. `paso` es la casa de la escena.
+  let G = null, v = null, sel = null, encima = "inicio", cuenta = 0, paso = 0, antes = null;
   const VACIA = { casos: [], abasto: {}, clausuradas: {}, cartas: [] };
   const tablero = new Tablero({ caja: $("#plano"), soho, base, alElegir: (s) => { sel = s; pintarHoja(); $("#ficha").scrollTop = 0; } });
 
@@ -30,9 +31,11 @@ async function empezar() {
     const jugando = v && encima !== "inicio";
     $("#lugar").textContent = jugando ? `Equipo ${v.equipo}` : "Soho, Londres, 1854";
     $("#salir").hidden = !jugando;
+    // Con el reloj en marcha no se abre: volver a la pregunta lo pondría otra vez a 60.
+    $("#abrir-corcho").hidden = !jugando || v.fase === "pregunta"; $("#abrir-corcho").textContent = jugando ? `Corcho (${pistas(v)})` : "";
     $("#hoja").classList.toggle("gastando", Boolean(jugando && (v.fase === "acciones" || encima === "plano")));
     $("#estado").innerHTML = jugando ? P.estadoHTML(v) : "";
-    $("#ficha").innerHTML = (jugando && v.fase === "acciones" && v.ultimo && v.ultimo.tipo !== "abasto" ? `<div class="aviso">${P.avisoHTML(v.ultimo, soho)}</div>` : "") + fichaHTML(sel, jugando ? enPlano() : VACIA, soho);
+    $("#ficha").innerHTML = fichaHTML(sel, jugando ? enPlano() : VACIA, soho);
     const caja = $("#acciones"), foco = caja.contains(document.activeElement) ? [...caja.children].indexOf(document.activeElement) : -1;
     caja.hidden = !(jugando && (v.fase === "acciones" || encima === "plano"));
     caja.innerHTML = caja.hidden ? "" : encima === "plano" ? '<button type="button" data-hacer="volverFin" class="fuerte">Volver al final</button>' : P.accionesHTML(v, { calle: calleElegida(), fuente: fuenteElegida() });
@@ -41,10 +44,11 @@ async function empezar() {
 
   function pintarCarta() {
     clearInterval(cuenta);
-    const html = encima === "inicio" ? inicio() : encima === "clausura" ? P.clausuraHTML(v, fuenteElegida()) : encima === "historia" ? P.historiaHTML() : encima === "plano" ? ""
+    const html = encima === "inicio" ? inicio() : encima === "corcho" ? corchoHTML(v, soho) : encima === "escena" ? P.escenaHTML(v, soho, paso) : encima === "clausura" ? P.clausuraHTML(v, fuenteElegida()) : encima === "historia" ? P.historiaHTML() : encima === "plano" ? ""
       : { categoria: () => P.categoriaHTML(v), pregunta: () => P.preguntaHTML(v), respuesta: () => P.conCarta(P.preguntaHTML(v), v, soho), acciones: () => "", parte: () => P.parteHTML(v), fin: () => P.finHTML(v, soho) }[v.fase]();
-    carta.hidden = !html; carta.innerHTML = html; carta.scrollTop = 0;
+    carta.classList.toggle("corcho", encima === "corcho"); carta.hidden = !html; carta.innerHTML = html; carta.scrollTop = 0;
     if (html) carta.focus({ preventScroll: true });
+    if (encima === "corcho") { tenderHilos(carta); document.fonts?.ready.then(() => encima === "corcho" && tenderHilos(carta)); }
     if (!encima && v.fase === "pregunta" && v.reloj) contar();
   }
   function inicio() { const g = leer(), a = g && motor.vista(g); return P.inicioHTML(a && !a.fin ? a : null, a ?? {}); }
@@ -61,7 +65,7 @@ async function empezar() {
   function pintar() { carta.classList.remove("prisa"); tablero.pintar(encima === "inicio" ? VACIA : enPlano()); pintarHoja(); pintarCarta(); }
   function jugar(accion) {
     try { G = motor.aplicar(G, { ...accion, id: crypto.randomUUID?.() ?? String(Math.random()) }); } catch (e) { if (!(e instanceof Prohibido)) throw e; $("#ficha").insertAdjacentHTML("afterbegin", '<div class="aviso"></div>'); $("#ficha .aviso").textContent = e.message; return; }
-    v = motor.vista(G); encima = null; guardar(G); pintar();
+    v = motor.vista(G); encima = ["caso", "abasto", "medida", "clausurar"].includes(accion.tipo) ? "escena" : null; paso = 0; guardar(G); pintar();
     if (accion.tipo === "caso") tablero.elegir({ tipo: "casa", id: v.ultimo.casas[0] }, true);
     if (v.fase === "fin") tablero.elegir({ tipo: "fuente", id: v.fin.fuente });
   }
@@ -74,6 +78,13 @@ async function empezar() {
     responder: (b) => jugar({ tipo: "responder", opcion: +b.dataset.opcion }),
     continuar: () => jugar({ tipo: "continuar" }), caso: () => jugar({ tipo: "caso" }), terminarDia: () => jugar({ tipo: "terminarDia" }),
     abasto: () => jugar({ tipo: "abasto", calle: calleElegida().id }), medida: (b) => jugar({ tipo: "medida", cual: b.dataset.cual }),
+    seguirEscena: () => {
+      if (v.ultimo.tipo === "caso" && ++paso < v.ultimo.casas.length) { tablero.elegir({ tipo: "casa", id: v.ultimo.casas[paso] }, true); return pintarCarta(); }
+      encima = null; pintar(); $("#acciones button:not(:disabled)")?.focus({ preventScroll: true });
+    },
+    corcho: () => { if (encima === "corcho") return pedir.cerrarCorcho(); antes = encima; encima = "corcho"; pintarCarta(); },
+    cerrarCorcho: () => { encima = antes; pintar(); },
+    verFuente: (b) => { const id = b.dataset.fuente; pedir.cerrarCorcho(); tablero.elegir({ tipo: "fuente", id }, true); },
     pedirClausura: () => { encima = "clausura"; pintarCarta(); }, cerrarCarta: () => { encima = null; pintar(); }, clausurar: () => jugar({ tipo: "clausurar", fuente: sel.id }),
     verPlano: () => { encima = "plano"; pintar(); }, historia: () => { encima = "historia"; pintarCarta(); }, volverFin: () => { encima = null; pintar(); },
     salir: () => { encima = "inicio"; sel = null; tablero.elegir(null); pintar(); },
@@ -84,8 +95,11 @@ async function empezar() {
     if (e.key === "Enter" && e.target.name === "equipo") { e.preventDefault(); return pedir.nueva(); }
     const n = "1234".indexOf(e.key);
     if (n >= 0 && v?.fase === "pregunta" && !encima) carta.querySelector(`[data-opcion="${n}"]`).click();
+    if (e.key === "Enter" && e.target === carta && encima === "escena") { e.preventDefault(); pedir.seguirEscena(); }
+    if (e.key === "Escape" && encima === "corcho") pedir.cerrarCorcho();
     if (e.key === "Escape" && encima === "clausura") pedir.cerrarCarta();
   });
+  addEventListener("resize", () => encima === "corcho" && tenderHilos(carta));
   pintar();
 }
 

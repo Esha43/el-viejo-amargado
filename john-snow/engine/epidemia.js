@@ -21,7 +21,7 @@ export function reparto(pesos) {
 export function porcentajes(cuotas, fuentes) {
   const l = cuotas.map((c, i) => ({ fuente: fuentes[i].id, c })).filter((x) => x.c > 0).sort((a, b) => b.c - a.c).map((x) => ({ fuente: x.fuente, pct: Math.max(5, Math.round(x.c * 20) * 5) }));
   l[0].pct += 100 - suma(l.map((x) => x.pct));
-  return l;
+  return l.sort((a, b) => b.pct - a.pct);
 }
 
 export function sembrar(G, soho, fuente) {
@@ -57,7 +57,8 @@ function fallecer(G, soho, R) {
 export function avanzar(G, soho) {
   const R = azar(G), S = G.secreto, dados = dosDados(R), [factor, suceso] = SUCESOS[dados[0] + dados[1]];
   const x = usuarios(G, soho) / S.usuarios0, K = E.K0 * Math.max(x, 0.05), antes = G.enfermos, muertesAntes = G.muertes;
-  const r = x === 0 ? E.rResidual : E.r0 * x ** E.expExposicion * E.higiene ** G.niveles.higiene * E.agua ** G.niveles.agua * factor;
+  const medidas = E.higiene ** G.niveles.higiene * E.agua ** G.niveles.agua;
+  const r = medidas * (x === 0 ? E.rResidual : E.r0 * x ** E.expExposicion * factor);
   const nuevos = Math.max(0, r * G.enfermos * Math.max(0, 1 - S.acumulados / Math.max(K, S.acumulados + 1)));
   const enferman = S.incubando;
   S.incubando = nuevos; S.acumulados += nuevos;
