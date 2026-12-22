@@ -4,7 +4,7 @@ Juego de mesa cooperativo sobre el brote de cólera del Soho de Londres en 1854.
 
 - `engine/`: reglas, sin pantallas. `partida.js` recibe una partida y una jugada y devuelve la partida siguiente. La pantalla solo usa `vista()`, que no lleva secretos. Los números ajustables están en `reglas.js`. `equipos.js` lleva los equipos guardados y `archivos.js` lo que se importa y se exporta. `epidemia.js` lleva los contagios por calles y se puede probar por separado.
 - `data/`: plano (ver `LICENCIA.md`) y preguntas.
-- `ui/`: tablero, fichas, pantallas, escenas de las acciones (`estampas.js`), corcho de pistas (`corcho.js`), bombas de colección (`bombas.js`) y sonido generado al momento (`sonido.js`).
+- `ui/`: tablero, fichas, pantallas, escenas de las acciones (`estampas.js`), corcho de pistas (`corcho.js`), bombas de colección (`bombas.js`) y sonido generado al momento (`sonido.js`). `guion.js` saca de esos textos lo que se lee en voz alta, y `voz.js` lo dice con la voz en español del aparato; si no tiene ninguna, el botón no sale.
 - `net/`: la sala de móviles. `sala.js` es solo lógica (portavoz, votos, qué puede pedir cada móvil) y se prueba sin red. `red.js` es la conexión, con PeerJS. `peerjs.min.js` (PeerJS 1.5.4) y `qrcode.js` (qrcode-generator 2.0.4) son bibliotecas de terceros con licencia MIT.
 - `fonts/`: IM Fell English y Old Standard TT, con licencia SIL Open Font (ver los archivos de licencia).
 - `herramientas/`: `version.js` prepara la copia para jugar sin internet; `simular.js` juega partidas automáticas para comprobar el equilibrio; `construir_mapa.py` genera el plano.

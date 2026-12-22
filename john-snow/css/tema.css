@@ -147,9 +147,13 @@ p { margin: 0; }
 .estampa text { font-family: var(--titulo); text-anchor: middle; }
 nav { display: flex; align-items: center; gap: 4px; }
 #hoja header { gap: 10px; }
+/* Los iconos bajan a otra fila cuando no caben. */
+#hoja header nav { flex-wrap: wrap; justify-content: end; }
+.iconos { display: flex; }
+.iconos button { min-height: 40px; }
 #hoja header h1 { white-space: nowrap; font-size: max(26px, calc(var(--u) * 2.35)); }
-#sonido, #completa { display: grid; place-items: center; width: 40px; border-color: transparent; background: none; }
-#sonido svg, #completa svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#sonido, #voz, #completa { display: grid; place-items: center; width: 40px; border-color: transparent; background: none; }
+#sonido svg, #voz svg, #completa svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #hoja header button { padding-inline: 8px; white-space: nowrap; }
 #carta.corcho { width: min(68vw, calc(var(--u) * 68)); height: calc(97% - var(--vitrina)); max-height: none; border: calc(var(--u) * .9) solid #5b3b22; outline-color: #2f2217; outline-offset: 0; padding: calc(var(--u) * 1.5); gap: calc(var(--u) * 1.4); font-size: max(15px, calc(var(--u) * 1.12)); background-color: #bd9058;
   background-image: radial-gradient(#8d6233 1px, transparent 1.6px), radial-gradient(#d9b27c 1.2px, transparent 1.8px), radial-gradient(#a3753f 1.4px, transparent 2px); background-size: 17px 19px, 23px 21px, 31px 29px; background-position: 0 0, 7px 11px, 13px 5px; }
@@ -238,7 +242,7 @@ form:has(input[name=idEquipo]:checked:not([value=""])) .otro { display: none; }
 #reloj.prisa svg { animation: tictac .5s steps(2, jump-none) infinite alternate; }
 @keyframes tictac { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 @media (prefers-reduced-motion: reduce) { #reloj.prisa svg { animation: none; } }
-#completa[hidden], #novedad[hidden] { display: none; }
+#voz[hidden], #completa[hidden], #novedad[hidden] { display: none; }
 #novedad button { flex: none; color: var(--tinta); }
 #novedad { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 8px 8px 16px; background: #3b2a1b; color: #f0e2c2; border-radius: 3px; }
 /* Sala de móviles */

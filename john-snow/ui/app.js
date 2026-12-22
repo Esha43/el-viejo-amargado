@@ -6,6 +6,8 @@ import * as P from "./pantallas.js";
 import { corchoHTML, tenderHilos, pistas } from "./corcho.js";
 import { vitrinaHTML } from "./bombas.js";
 import { sonar, empezarMusica, pararMusica, alternarSonido, hayaSonido } from "./sonido.js";
+import { decir, callar, hayVoz, vozPuesta, alternarVoz, alCargarVoces } from "./voz.js";
+import { guion } from "./guion.js";
 import { salaHTML, votosHTML } from "./sala.js";
 import { equiposHTML, preguntasHTML } from "./equipos.js";
 import { guardarCopia } from "./version.js";
@@ -99,6 +101,14 @@ async function empezar() {
     b.setAttribute("aria-pressed", si); b.title = si ? "Silenciar" : "Activar el sonido";
     b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.500v5h4l5 4v-13l-5 4Z${si ? "M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" : "M16 9.500l5 5M21 9.500l-5 5"}"/></svg>`;
   }
+  function pintarVoz() {
+    const si = vozPuesta(), b = $("#voz");
+    b.hidden = !hayVoz() || !hayaSonido(); // sin sonido no hay nada que elegir
+    b.setAttribute("aria-pressed", si); b.title = si ? "Quitar la voz" : "Leer en voz alta";
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.500h16v11h-9l-4.500 4v-4H4Z${si ? "M8 8.500h8M8 11.500h5" : "M9.500 7.500l5 5M14.500 7.500l-5 5"}"/></svg>`;
+  }
+  /** Lee en voz alta lo que cuenta la pantalla. Las preguntas no se leen. */
+  const leerEnVoz = (retraso) => { if (hayaSonido() && v && (!encima || encima === "escena") && !document.hidden) decir(guion(encima ?? v.fase, v, soho, paso), retraso); };
   function pintarCompleta() {
     const si = Boolean(document.fullscreenElement), b = $("#completa");
     // Instalado ya se abre sin las barras del navegador.
@@ -117,7 +127,7 @@ async function empezar() {
   }
 
   function pintarCarta() {
-    clearInterval(cuenta);
+    clearInterval(cuenta); callar();
     if (!encima && v.fase === "pregunta") empezarMusica(); else pararMusica();
     const html = encima === "inicio" ? inicio() : encima === "corcho" ? corchoHTML(v, soho) : encima === "sala" ? panelSala() : encima === "equipos" ? equiposHTML({ equipos: Q.recientes(D), elegido: Q.equipoDe(D, ficha.equipo), banco, borrar: ficha.borrar, aviso: ficha.aviso ?? (guardaBien ? null : { mal: true, texto: "Este navegador no deja guardar. Al cerrar la página se perderán los equipos: guardadlos en un archivo." }) }) : encima === "preguntas" ? preguntasHTML({ banco, propias: propias.length, aviso: ficha.aviso }) : encima === "escena" ? P.escenaHTML(v, soho, paso) : encima === "clausura" ? P.clausuraHTML(v, fuenteElegida()) : encima === "historia" ? P.historiaHTML() : encima === "plano" ? ""
       : { categoria: () => P.categoriaHTML(v), nivel: () => P.nivelHTML(v), pregunta: () => P.preguntaHTML(v), respuesta: () => P.conCarta(P.preguntaHTML(v), v, soho), acciones: () => "", parte: () => P.parteHTML(v), fin: () => P.finHTML(v, soho, Q.estadisticas(Q.equipoDe(D, donde.equipo), banco)) }[v.fase]();
@@ -151,12 +161,12 @@ async function empezar() {
   function jugar(accion) {
     if (accion.tipo === "responder") quien = sala ? [0, 1, 2, 3].map((o) => sala.quienes((a) => a.opcion === o)) : [];
     try { G = motor.aplicar(G, { ...accion, id: nuevoId() }); } catch (e) { if (!(e instanceof Prohibido)) throw e; $("#ficha").insertAdjacentHTML("afterbegin", '<div class="aviso"></div>'); $("#ficha .aviso").textContent = e.message; return; }
-    v = motor.vista(G); encima = ["caso", "abasto", "medida", "clausurar"].includes(accion.tipo) ? "escena" : null; paso = 0; apuntar(); pintar(); ambientar(accion);
+    v = motor.vista(G); encima = ["caso", "abasto", "medida", "clausurar"].includes(accion.tipo) ? "escena" : null; paso = 0; apuntar(); pintar(); ambientar(accion); leerEnVoz();
     if (accion.tipo === "caso") tablero.elegir({ tipo: "casa", id: v.ultimo.casas[0] }, true);
     if (v.fase === "fin") tablero.elegir({ tipo: "fuente", id: v.fin.fuente });
     sala?.nuevaDecision();
   }
-  function entrar(partida) { G = partida; v = motor.vista(G); sel = null; encima = null; apuntar(); tablero.elegir(null); tablero.zoom(0); pintar(); sala?.nuevaDecision(); despierta(); }
+  function entrar(partida) { G = partida; v = motor.vista(G); sel = null; encima = null; apuntar(); tablero.elegir(null); tablero.zoom(0); pintar(); sala?.nuevaDecision(); despierta(); leerEnVoz(); }
   /** Guarda la partida abierta en su equipo. */
   function apuntar() { if (donde && Q.equipoDe(D, donde.equipo)) guardarEquipos(Q.guardarPartida(D, donde.equipo, { id: donde.partida, G, ahora: Date.now(), grupoDe })); }
   /** El equipo con ese nombre, creado si hace falta. */
@@ -231,10 +241,11 @@ async function empezar() {
     continuar: () => jugar({ tipo: "continuar" }), caso: () => jugar({ tipo: "caso" }), terminarDia: () => jugar({ tipo: "terminarDia" }),
     abasto: () => jugar({ tipo: "abasto", calle: calleElegida().id }), medida: (b) => jugar({ tipo: "medida", cual: b.dataset.cual }),
     seguirEscena: () => {
-      if (v.ultimo.tipo === "caso" && ++paso < v.ultimo.casas.length) { tablero.elegir({ tipo: "casa", id: v.ultimo.casas[paso] }, true); return pintarCarta(); }
+      if (v.ultimo.tipo === "caso" && ++paso < v.ultimo.casas.length) { tablero.elegir({ tipo: "casa", id: v.ultimo.casas[paso] }, true); pintarCarta(); return leerEnVoz(200); }
       encima = null; pintar(); $("#acciones button:not(:disabled)")?.focus({ preventScroll: true }); sala?.nuevaDecision();
     },
-    sonido: () => { alternarSonido(); pintarSonido(); if (hayaSonido() && v && !encima && v.fase === "pregunta") empezarMusica(); },
+    sonido: () => { alternarSonido(); pintarSonido(); pintarVoz(); if (!hayaSonido()) callar(); if (hayaSonido() && v && !encima && v.fase === "pregunta") empezarMusica(); },
+    voz: () => { alternarVoz(); pintarVoz(); leerEnVoz(0); },
     corcho: () => { if (encima === "corcho") return pedir.cerrarCorcho(); abrirCapa("corcho"); },
     sala: () => { if (!sala) abrirSala(); abrirCapa("sala"); },
     reabrirSala: () => { if (estadoRed === "ocupado") codigo = nuevoCodigo(); conectarSala(); },
@@ -315,10 +326,10 @@ async function empezar() {
   guardarCopia((cambiar) => { actualizar = cambiar; pintarHoja(); });
   addEventListener("resize", () => encima === "corcho" && tenderHilos(carta));
   // Al cambiar de pestaña o apagar la pantalla, la música se calla.
-  document.addEventListener("visibilitychange", () => { if (document.hidden) return pararMusica(); despierta(); if (v && !encima && v.fase === "pregunta") empezarMusica(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { callar(); return pararMusica(); } despierta(); if (v && !encima && v.fase === "pregunta") empezarMusica(); });
   // Si el juego está abierto en otra pestaña, no se pisan los equipos.
   addEventListener("storage", (e) => { const x = e.key === CLAVE && leer(CLAVE); if (x) D = x; });
-  pintarSonido(); cargarEquipos();
+  pintarSonido(); pintarVoz(); alCargarVoces(pintarVoz); cargarEquipos();
   // Si la tele se recarga, la sala vuelve con el mismo código y los móviles entran solos.
   let anterior = null; try { anterior = JSON.parse(localStorage.getItem(CLAVE_SALA)); } catch { /* como si no hubiera */ }
   if (anterior?.codigo && Date.now() - anterior.hora < HORAS_SALA * 3600e3) abrirSala(anterior);
