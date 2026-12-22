@@ -68,6 +68,7 @@ async function empezar() {
   function entrar(partida) { G = partida; v = motor.vista(G); sel = null; encima = null; guardar(G); tablero.elegir(null); tablero.zoom(0); pintar(); }
 
   const pedir = {
+    nueva: () => { const d = Object.fromEntries(new FormData($("#nueva"))); entrar(motor.crear({ ...d, reloj: d.reloj === "si" })); },
     retomar: () => { const g = leer(); if (g) entrar(g); },
     elegirCategoria: (b) => jugar({ tipo: "elegirCategoria", categoria: b.dataset.categoria }),
     responder: (b) => jugar({ tipo: "responder", opcion: +b.dataset.opcion }),
@@ -79,8 +80,8 @@ async function empezar() {
   };
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-hacer]"); if (b && !b.disabled) pedir[b.dataset.hacer](b); });
   $("#salir").onclick = pedir.salir;
-  carta.addEventListener("submit", (e) => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); entrar(motor.crear({ ...d, reloj: d.reloj === "si" })); });
   carta.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.name === "equipo") { e.preventDefault(); return pedir.nueva(); }
     const n = "1234".indexOf(e.key);
     if (n >= 0 && v?.fase === "pregunta" && !encima) carta.querySelector(`[data-opcion="${n}"]`).click();
     if (e.key === "Escape" && encima === "clausura") pedir.cerrarCarta();

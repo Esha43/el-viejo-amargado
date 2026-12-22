@@ -58,7 +58,7 @@ export function inicioHTML(guardada, ultimo = {}) {
       <fieldset><legend>Preguntas</legend>${opcion("nivel", "nino", "Niño, de 12 a 16 años", n === "nino")}${opcion("nivel", "adulto", "Adulto", n === "adulto")}</fieldset>
       <fieldset><legend>Dificultad</legend>${opcion("dificultad", "facil", "Fácil: 80 fallecimientos", d === "facil")}${opcion("dificultad", "normal", "Normal: 70", d === "normal")}${opcion("dificultad", "dificil", "Difícil: 60", d === "dificil")}</fieldset>
       <fieldset><legend>Tiempo para responder</legend>${opcion("reloj", "si", "60 segundos", ultimo.reloj !== false)}${opcion("reloj", "no", "Sin reloj", ultimo.reloj === false)}</fieldset>
-      <button class="${guardada ? "" : "fuerte"}">${guardada ? "Empezar otra partida" : "Empezar"}</button></form>`;
+      ${boton("nueva", guardada ? "Empezar otra partida" : "Empezar", guardada ? "" : 'class="fuerte"')}</form>`;
 }
 
 export function categoriaHTML(v) {
