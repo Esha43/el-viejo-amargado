@@ -64,7 +64,7 @@ test("historial: en partidas seguidas casi no se repiten preguntas", () => {
     return n;
   };
   const sin = repetidas(false), con4 = repetidas(true);
-  assert.ok(con4 < sin * 0.75, `con memoria ${con4}, sin memoria ${sin}`);
+  assert.ok(con4 < sin * 0.6, `con memoria ${con4}, sin memoria ${sin}`);
 });
 
 test("archivo de equipos: ida y vuelta sin perder nada, y queda el más reciente", () => {
