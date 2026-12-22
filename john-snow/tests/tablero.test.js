@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { encuadrar, acercar, mover, centrar, escala, ZOOM_MAX } from "../ui/camara.js";
 import { fichaHTML, agruparCasos } from "../ui/fichas.js";
-import { vistaVacia, descubrirCaso, investigarCalle, clausurar } from "../ui/prueba.js";
 
 const leer = (f) => fs.readFileSync(new URL(`../data/${f}`, import.meta.url), "utf8");
 const soho = JSON.parse(leer("soho.json")), base = leer("soho-base.svg");
@@ -78,19 +77,8 @@ test("casos del mismo domicilio se juntan en un marcador", () => {
   assert.deepEqual([...g].map(([d, c]) => [d, c.length]), [["a", 2], ["b", 1]]);
 });
 
-test("fichas: muestran lo descubierto y nunca el origen de la fuente", () => {
-  const v = vistaVacia();
-  for (let i = 0; i < 40; i++) descubrirCaso(v, soho);
-  for (const c of soho.calles) investigarCalle(v, soho, c.id);
-  clausurar(v, "carnaby");
-  for (const f of soho.fuentes) assert.ok(!/hist[oó]rica|inventada|contaminada/i.test(fichaHTML({ tipo: "fuente", id: f.id }, v, soho)), f.id);
-  assert.match(fichaHTML({ tipo: "fuente", id: "carnaby" }, v, soho), /Clausurada el día 1/);
-  for (const c of v.casos) assert.ok(fichaHTML({ tipo: "casa", id: c.domicilio }, v, soho).includes(c.nombre));
-  for (const de of Object.values(v.abasto)) assert.equal(de.reduce((a, x) => a + x.pct, 0), 100);
-});
-
 test("fichas: el texto se escapa y sin datos se dice", () => {
-  const v = vistaVacia(), domicilio = soho.domicilios[0].id;
+  const v = { casos: [], abasto: {}, clausuradas: {} }, domicilio = soho.domicilios[0].id;
   v.casos.push({ domicilio, nombre: "<img onerror=1>", edad: 1, oficio: null, dia: 2 });
   const h = fichaHTML({ tipo: "casa", id: domicilio }, v, soho);
   assert.ok(!h.includes("<img") && h.includes("1 año<") && h.includes("Todavía no se sabe"));

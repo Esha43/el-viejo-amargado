@@ -59,13 +59,13 @@ export class Tablero {
     this.ver(factor ? acercar(this.cam, factor, fx, fy, this.plano, this.ancho, this.alto) : encuadrar(this.plano, this.ancho, this.alto));
   }
 
-  /** Dibuja los descubrimientos. @param {{casos:object[], abasto:Record<string,{fuente:string,pct:number}[]>, clausuradas:Record<string,number>}} vista */
+  /** Dibuja los descubrimientos. @param {{casos:object[], abasto:Record<string,{fuente:string,pct:number}[]>, clausuradas:Record<string,number>, culpable?:string}} vista `culpable` solo llega al terminar. */
   pintar(vista) {
     const foco = document.activeElement?.dataset?.id && this.svg.contains(document.activeElement) ? document.activeElement.dataset : null;
     const conInfo = new Set(Object.values(vista.abasto).flat().map((a) => a.fuente));
-    this.capaCalles.innerHTML = Object.keys(vista.abasto).map((id) => {
-      const c = this.calle.get(id);
-      return `<g class="calle" tabindex="0" role="button" data-tipo="calle" data-id="${id}" aria-label="${esc(c.nombre)}, calle investigada"><path class="banda" d="${c.d}"/><path class="puntos" d="${c.d}"/><path class="toque" d="${c.d}"/></g>`;
+    this.capaCalles.innerHTML = this.soho.calles.map((c) => {
+      const investigada = c.id in vista.abasto;
+      return `<g class="calle${investigada ? "" : " sin"}" tabindex="0" role="button" data-tipo="calle" data-id="${c.id}" aria-label="${esc(c.nombre)}, calle ${investigada ? "investigada" : "sin investigar"}"><path class="banda" d="${c.d}"/>${investigada ? `<path class="puntos" d="${c.d}"/>` : ""}<path class="toque" d="${c.d}"/></g>`;
     }).join("");
     const casos = [...agruparCasos(vista.casos)].map(([dom, cs]) => {
       const d = this.domicilio.get(dom), n = cs.length;
@@ -73,7 +73,7 @@ export class Tablero {
     });
     const fuentes = this.soho.fuentes.map((f) => {
       const cerrada = f.id in vista.clausuradas;
-      return `<g transform="translate(${f.x} ${f.y})"><g class="fuente${cerrada ? " cerrada" : ""}" tabindex="0" role="button" data-tipo="fuente" data-id="${f.id}" aria-label="Fuente de ${esc(f.nombre)}${cerrada ? ", clausurada" : ""}">${conInfo.has(f.id) ? '<circle class="anillo" r="21.5"/>' : ""}${BOMBA}${cerrada ? '<path class="raya" d="M-15 15L15-15"/>' : ""}<text y="35">${esc(corto(f.nombre))}</text></g></g>`;
+      return `<g transform="translate(${f.x} ${f.y})"><g class="fuente${cerrada ? " cerrada" : ""}${vista.culpable === f.id ? " culpable" : ""}" tabindex="0" role="button" data-tipo="fuente" data-id="${f.id}" aria-label="Fuente de ${esc(f.nombre)}${cerrada ? ", clausurada" : ""}">${vista.culpable === f.id ? '<circle class="aro" r="27"/>' : ""}${conInfo.has(f.id) ? '<circle class="anillo" r="21.5"/>' : ""}${BOMBA}${cerrada ? '<path class="raya" d="M-15 15L15-15"/>' : ""}<text y="35">${esc(corto(f.nombre))}</text></g></g>`;
     });
     this.capaMarcas.innerHTML = casos.join("") + fuentes.join("");
     this.#resaltar();
