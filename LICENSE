@@ -21,3 +21,5 @@ distinto de los indicados arriba.
 
 Componentes de terceros:
   - three.js (three.min.js), Copyright 2010-2023 Three.js Authors, licencia MIT.
+  - Datos del plano de John Snow (john-snow/data y john-snow/herramientas),
+    licencia GPL versión 2 o posterior. Ver john-snow/data/LICENCIA.md.
