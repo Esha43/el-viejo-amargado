@@ -58,12 +58,12 @@ Probado con Chromium 68, 79, 85, 87 y 94, que se pueden descargar de `chromium-b
 
 La tele guarda en su navegador (`localStorage`, clave `john-snow:equipos`) todos los equipos. Cada uno tiene su nombre, hasta cinco partidas a medias, sus resultados y su historial de preguntas. No se comparte nada entre equipos ni sale del aparato, salvo que se guarde en un archivo desde «Equipos y preguntas».
 
-- Al terminar o borrar una partida, cada pregunta usada suma 1 a su exposición `e`, y las demás de su categoría y nivel la bajan un 20 %. El peso para volver a salir es `1/(1+e)⁴`. Con 30 preguntas por grupo, en la segunda partida se repite cerca del 1 % y en la tercera, el 6 %; a partir de la quinta ya se han visto casi todas.
+- Al terminar o borrar una partida, cada pregunta usada suma 1 a su exposición `e`, y las demás de su categoría y nivel la bajan un 20 %. El peso para volver a salir es `1/(1+e)⁴`. En Adulto, con 80 preguntas por categoría, en las tres primeras partidas se repite como mucho un 2 % y en la quinta, el 6 %. En Niño, con 30, es el 2 % en la segunda y el 8 % en la tercera, y a partir de la sexta ya se han visto casi todas.
 - Al importar equipos, si uno ya está, queda la copia que jugó hace menos. Lo que no tiene la forma esperada se rechaza.
 - La partida única que se guardaba hasta la Fase 5 pasa sola a su equipo.
 
 ## Preguntas
 
-Hay 300, 30 por categoría y nivel. Se pueden añadir otras en JSON o CSV desde «Equipos y preguntas». El CSV lleva las columnas `id`, `categoria`, `nivel`, `dificultad`, `enunciado`, `respuesta_correcta`, `respuesta_2` a `respuesta_4`, `explicacion`, `fuente`, `etiquetas` y `estado`; las obligatorias son de `categoria` a `respuesta_4`. Las añadidas se guardan en ese navegador, y con el mismo `id` sustituyen a la del juego.
+Hay 550. En cada categoría, 80 son de adultos y 30 de niños. Se pueden añadir otras en JSON o CSV desde «Equipos y preguntas». El CSV lleva las columnas `id`, `categoria`, `nivel`, `dificultad`, `enunciado`, `respuesta_correcta`, `respuesta_2` a `respuesta_4`, `explicacion`, `fuente`, `etiquetas` y `estado`; las obligatorias son de `categoria` a `respuesta_4`. Las añadidas se guardan en ese navegador, y con el mismo `id` sustituyen a la del juego.
 
 Cada una lleva categoría, nivel (`nino` o `adulto`), dificultad (1 normal, 2 para las pruebas de las bombas de colección), cuatro respuestas, la posición de la correcta, explicación, fuente y estado. Solo salen las que están en estado `revisada`. Una partida usa un solo nivel o el modo familiar, en el que el equipo elige Niño o Adulto antes de cada pregunta. Para retirar una, cambia su estado a `retirada`.
