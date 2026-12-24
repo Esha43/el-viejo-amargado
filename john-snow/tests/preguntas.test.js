@@ -21,7 +21,7 @@ test("banco: cada pregunta está completa y no se repite", () => {
 test("banco: hay bastantes por categoría y nivel, también para las pruebas", () => {
   for (const c of CATEGORIAS) for (const n of NIVELES) {
     const l = banco.filter((p) => p.categoria === c && p.nivel === n && p.estado === "revisada");
-    const [total, dificiles] = n === "adulto" ? [80, 25] : [30, 9];
+    const [total, dificiles] = n === "adulto" ? [100, 25] : [60, 18];
     assert.ok(l.length >= total && l.filter((p) => p.dificultad === 2).length >= dificiles, `${c} ${n}`);
   }
 });

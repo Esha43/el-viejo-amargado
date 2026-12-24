@@ -1,7 +1,7 @@
 // Elección de preguntas: salen más las que el grupo ha visto menos.
 import { pesado } from "./azar.js";
 export const OLVIDO = 0.8;
-/** Peso de una pregunta según lo vista que esté. Con 30 por grupo y el exponente 4, casi no se repite ninguna en las tres primeras partidas; con 2 se repetía una de cada cinco en la tercera. */
+/** Peso de una pregunta según lo vista que esté. Con el exponente 4 casi no se repite ninguna en las tres primeras partidas, ni siquiera con 30 por grupo; con 2 se repetía una de cada cinco en la tercera. */
 export const peso = (exposicion = 0) => 1 / (1 + exposicion) ** 4;
 /**
  * Actualiza la exposición al acabar una partida: lo antiguo se olvida poco a poco y lo usado suma.
