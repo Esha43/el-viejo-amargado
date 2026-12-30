@@ -9,6 +9,7 @@ export const FAMS={conquista:'Conquista',mercado:'Mercado',rutas:'Rutas',industr
 export const DIF={f:{n:'Fácil',d:'Los rivales tienen menos oro y una orden menos.'},n:{n:'Normal',d:'Los rivales juegan con tus mismas reglas.'},d:{n:'Difícil',d:'Los rivales tienen más oro y una orden más.'}};
 // oro por ronda de los rivales del modo de un jugador, segun la dificultad
 export const EXTRA={f:-4,d:6};
+export const CRECE=3; // cada cuantas rondas crece la poblacion
 export const META={conquista:{s:7,m:10,x:10},riqueza:{s:90,m:160,x:130},industria:{s:17,m:20,x:17},rutas:{s:2,m:2,x:3},militar:{s:2,m:5,x:2},mercado:{s:3,m:5,x:3},neutral:{s:8,m:10,x:8}};
 const CUOTA={s:[0,0,.5,.55,.4,.35,.3],m:[0,0,.5,.55,.4,.3,.25],x:[0,0,0,.4,.3,.25,.2]};
 export const TRA={noag:{n:'Pacto de no agresión',f:10,d:'Nadie ataca, bloquea ni sabotea al otro.'},com:{n:'Tratado comercial',f:10,d:'Una entrega fija cada ronda.'},tra:{n:'Acuerdo de tránsito',f:10,d:'Tropas y mercancías pueden cruzar.'},ali:{n:'Alianza',f:20,d:'No agresión, tránsito y defensa común.'}};
@@ -218,7 +219,7 @@ export const FASES={
    j.st.A+=c.A;j.st.M+=c.M;j.st.E+=c.E;const f=Math.max(0,c.come-j.st.A);j.ham=Math.round(100*f/Math.max(1,c.come));j.st.A=Math.max(0,j.st.A-c.come);
    for(const k of['A','M','E']){if(j.st[k]>12)j.inf.push(`Se pierden ${j.st[k]-12} de ${RN[k]}: el almacén está lleno.`);j.st[k]=Math.min(12,j.st[k])}
    if(f){let n=0;for(let i=0;i<f;i++){const x=g.slice().sort((a,b)=>b.pop-a.pop)[0];if(x.pop>1){x.pop--;n++}}j.cm+=n;j.causa.hambre=(j.causa.hambre||0)+n;ev.push([`Hambruna del ${j.ham} % en ${j.n}`,j.i]);j.inf.push(`Faltan ${f} alimentos: mueren ${gente(n)} civiles.`)}
-   if(S.ronda%3==0&&!f&&c.sold<=.15*(c.pop+c.sold))for(const x of g)if(x.lucha!=S.ronda)x.pop=Math.min(16,x.pop+1);
+   if(S.ronda%CRECE==0&&!f){let n=0;for(const x of g)if(x.lucha!=S.ronda&&x.pop<16){x.pop++;n++}if(n)j.inf.push(`Tu población crece en ${gente(n)} habitantes.`)}
    for(const x of g)if(x.rebel&&terr(x.u)>=2)x.rebel=false}
   // carta mundial
   if(activa(S,'epidemia'))for(const g of R.slice().sort((a,b)=>b.pop-a.pop).slice(0,3)){const n=Math.min(2,g.pop-3);if(n>0){g.pop-=n;if(g.o>=0){S.J[g.o].cm+=n;S.J[g.o].causa.epidemias=(S.J[g.o].causa.epidemias||0)+n}}ev.push([`Epidemia en ${g.n}`,g.o])}
