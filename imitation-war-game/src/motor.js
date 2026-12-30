@@ -6,7 +6,9 @@ export const ARMAS={s:['inf','tan','bar','avi'],m:['inf','art','tan','dro','bar'
 export const RN={A:'alimentos',M:'materias primas',E:'energía',I:'industria'};
 export const MOD={s:{R:12,k:3,t:90,n:'Sencillo',ini:3,cada:3,priv:0},m:{R:16,k:4,t:150,n:'Medio',ini:4,cada:2,priv:4},x:{R:22,k:5,t:240,n:'Máximo',ini:5,cada:2,priv:3}};
 export const FAMS={conquista:'Conquista',mercado:'Mercado',rutas:'Rutas',industria:'Industria',riqueza:'Riqueza',militar:'Poder militar'};
-export const DIF={f:{n:'Fácil',d:'Los rivales tienen menos oro y una orden menos.'},n:{n:'Normal',d:'Los rivales juegan con tus mismas reglas.'},d:{n:'Difícil',d:'Los rivales tienen más oro y una orden más.'}};
+// en facil, los rivales no atacan antes de la ronda 4, ni a una persona antes de la 6
+export const TREGUA={todos:4,persona:6};
+export const DIF={f:{n:'Fácil',d:'Los rivales tienen menos oro, una orden menos y no te atacan hasta la ronda 6.'},n:{n:'Normal',d:'Los rivales juegan con tus mismas reglas.'},d:{n:'Difícil',d:'Los rivales tienen más oro y una orden más.'}};
 // oro por ronda de los rivales del modo de un jugador, segun la dificultad
 export const EXTRA={f:-4,d:6};
 export const CRECE=3; // cada cuantas rondas crece la poblacion
@@ -277,7 +279,7 @@ export function ia(S,j,quieto){const R=S.m.R,g=mias(S,j.i),i=j.i,F_=j.niv=='f',D
  if(!quieto){for(let k=j.cartas.length-1;k>=0;k--){const c=j.cartas[k];if(PRIVADAS[c].reg)jugarCarta(S,i,k,uno(S,g).id);else jugarCarta(S,i,k)}if(puedeCambiar(S,j)&&avance(S,j,[j.alt])>j.av+.1)cambiar(S,i);
   if(fam.includes('industria')){const x=g.filter(x=>x.t=='I'&&x.niv<3)[0];if(x)mete({t:'con',q:'industria',en:x.id})}
   // ataques
-  const al=new Map(g.map(x=>[x.id,terr(x.u)?alcance(S,x.id,i):new Map]));const ob=R.filter(x=>x.o!=i).map(x=>[x,valor(S,j,x)]).filter(x=>x[1]>0).map(([x,v])=>[x,v/(defensa(S,x)+3)*(F_?.2+1.4*azar(S):.8+.4*azar(S))]).sort((a,b)=>b[1]-a[1]);let n=0;
+  const al=new Map(g.map(x=>[x.id,terr(x.u)?alcance(S,x.id,i):new Map]));const ob=R.filter(x=>x.o!=i&&!(F_&&(S.ronda<TREGUA.todos||x.o>=0&&!S.J[x.o].ia&&S.ronda<TREGUA.persona))).map(x=>[x,valor(S,j,x)]).filter(x=>x[1]>0).map(([x,v])=>[x,v/(defensa(S,x)+3)*(F_?.2+1.4*azar(S):.8+.4*azar(S))]).sort((a,b)=>b[1]-a[1]);let n=0;
   for(const [t] of ob){if(n>(F_?0:(S.modo=='x'?1:0)+(D_?1:0))||j.ord.length>=tope-1)break;const D=(defensa(S,t)+(t.o>=0?2:0))*(F_?1.5:1.1),pl=[];let F=0;for(const x of g.filter(x=>al.get(x.id).has(t.id)).sort((a,b)=>FA(b.u)-FA(a.u))){const q=quedan(S,j,x.id),v=movible(S,{de:x.id,a:t.id},i),u={};let cap=v.mar?cupoMar(S,x):99;const deja=x.vec.some(k=>R[k].o>=0&&R[k].o!=i)?1:0;for(const k of['tan','art','dro','inf']){let m=Math.min(q[k],v.u[k],cap/ARM[k].carga|0);if(k=='inf')m=Math.max(0,m-deja);u[k]=m;cap-=m*ARM[k].carga}if(!u.inf&&!u.tan)continue;if(v.u.avi)u.avi=Math.min(q.avi,v.u.avi);pl.push({t:'mov',de:x.id,a:t.id,u});F+=ataque(S,{de:x.id,u});if(F>D)break}
    if(F>D&&pl.length<=tope-j.ord.length){pl.forEach(mete);n++}}
   // armas y soldados

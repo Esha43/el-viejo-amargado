@@ -4,7 +4,7 @@ export const $=i=>document.getElementById(i),CAPAS={geo:'Geográfica',pol:'Polí
 export const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 export const svg=(k,c)=>`<svg class="ic" viewBox="-11 -11 22 22" aria-hidden="true"><path d="${ICO[k]}" fill="${'EI'.includes(k)?c||'currentColor':'none'}" stroke="${c||'currentColor'}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export const muertos=n=>n>=10?(n/10).toFixed(1).replace('.',',')+' M':n?n*100+'.000':'0',mmss=s=>{s=Math.max(0,Math.ceil(s));return(s/60|0)+':'+('0'+s%60).slice(-2)},pl=(n,a,b)=>n+' '+(n==1?a:b),may=t=>t[0].toUpperCase()+t.slice(1);
-export const arma=(k,n)=>{const t=ARM[k].n.toLowerCase();return n==1?({aviones:'avión'}[t]||t.replace(/s$/,'')):t};
+export const arma=(k,n)=>{const t=ARM[k].n.toLowerCase();return n==1?({aviones:'avión',drones:'dron'}[t]||t.replace(/s$/,'')):t};
 export const lista=u=>Object.keys(ARM).filter(k=>u[k]).map(k=>u[k]+(k=='inf'||k=='art'?' de ':' ')+arma(k,u[k])).join(', ');
 export const cst=c=>[c.oro?c.oro+' oro':'',c.M?pl(c.M,'materia','materias'):'',c.E?c.E+' energía':'',c.I?c.I+' industria':''].filter(Boolean).join(', ')||'Sin coste';
 export function nomO(S,o){const R=S.m.R,g=R[o.en];return{rec:()=>['Reclutar '+o.n+' de infantería',g.n],lic:()=>['Licenciar '+o.n+' de infantería',g.n],fab:()=>['Fabricar '+o.n+' '+arma(o.u,o.n),g.n],mov:()=>[(R[o.a].o==R[o.de].o?'Mover a ':'Atacar ')+R[o.a].n,lista(o.u)+' desde '+R[o.de].n],con:()=>[{puerto:'Construir puerto',industria:'Mejorar industria',puente:'Construir puente',reparar:'Reparar puente'}[o.q],g.n],
