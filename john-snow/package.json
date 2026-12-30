@@ -7,7 +7,9 @@
     "version": "node herramientas/version.js"
   },
   "devDependencies": {
+    "core-js": "^3.52.0",
     "esbuild": "^0.28.2",
-    "postcss": "^8.5.35"
+    "postcss": "^8.5.35",
+    "typescript": "~5.9.0"
   }
 }

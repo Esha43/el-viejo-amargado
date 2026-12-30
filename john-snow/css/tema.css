@@ -73,7 +73,7 @@ p { margin: 0; }
 .pieza .simbolo { fill: none; stroke: #a68d68; stroke-width: 1.5; }
 .pieza.ganada .laton { stroke: #d9a441; stroke-width: 7; }
 .pieza.ganada .cuerpo { fill: #d9a441; stroke: #7a5312; }
-.pieza.ganada .medalla { fill: var(--color); stroke: #ffe3a0; stroke-width: 3; stroke-dasharray: none; }
+.pieza.ganada .medalla { stroke: #ffe3a0; stroke-width: 3; stroke-dasharray: none; }
 .pieza.ganada .simbolo { stroke: #fff6e2; stroke-width: 1.7; }
 .trofeo { display: flex; align-items: center; gap: 16px; }
 .trofeo svg { height: max(76px, calc(var(--u) * 6.6)); flex: none; }
@@ -160,7 +160,7 @@ nav { display: flex; align-items: center; gap: 4px; }
 .corcho > :not(.hilos) { position: relative; }
 .fuentes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: calc(var(--u) * 1.3) calc(var(--u) * .9); }
 .notas { display: flex; flex-wrap: wrap; align-items: start; gap: calc(var(--u) * 1.7) calc(var(--u) * 1.3); padding-top: calc(var(--u) * .9); }
-.nota { position: relative; background: var(--ficha); border: 0; border-radius: 1px; padding: calc(var(--u) * 1.3) calc(var(--u) * 1) calc(var(--u) * .8); transform: rotate(var(--giro)); box-shadow: 2px 5px 9px #2f221770; }
+.nota { position: relative; background: var(--ficha); border: 0; border-radius: 1px; padding: calc(var(--u) * 1.3) calc(var(--u) * 1) calc(var(--u) * .8); box-shadow: 2px 5px 9px #2f221770; }
 .notas .nota { flex: 1 1 calc(var(--u) * 17); max-width: calc(var(--u) * 21); display: grid; gap: 5px; }
 .nota h3 { font: 400 1.35em/1.1 var(--titulo); margin: 0; }
 .nota ul { list-style: none; margin: 0; padding: 0; }

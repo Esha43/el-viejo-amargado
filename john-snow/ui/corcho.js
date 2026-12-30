@@ -4,7 +4,7 @@ import { esc, corto, plural, cartaHTML, repartoHTML } from "./fichas.js";
 
 const PLUMA = '<svg viewBox="-20 -18 40 34" aria-hidden="true"><path d="M-3.500 10V-9H3.500V10M-8 10.500H8M3.500-3H9V2M-3.500-5C-9-6-10-1-10 5M-3.500-9L0-13L3.500-9"/></svg>';
 const giro = (i) => [-1.6, 1.1, -0.7, 1.8, -1.2, 0.6][i % 6];
-const nota = (i, dentro, clase = "", datos = "") => `<article class="nota ${clase}" style="--giro:${giro(i)}deg" ${datos}><i class="chincheta"></i>${dentro}</article>`;
+const nota = (i, dentro, clase = "", datos = "") => `<article class="nota ${clase}" style="transform:rotate(${giro(i)}deg)" ${datos}><i class="chincheta"></i>${dentro}</article>`;
 
 /** Cuántas pistas hay pinchadas, para el botón que lo abre. */
 export const pistas = (v) => v.cartas.length + Object.keys(v.abasto).length;
@@ -16,7 +16,7 @@ export function corchoHTML(v, soho) {
   const nombre = (id) => soho.calles.find((c) => c.id === id).nombre, orden = [...porCalle].sort((a, b) => b[1] - a[1]);
   const fuentes = soho.fuentes.map((f, i) => {
     const dia = v.clausuradas[f.id], estado = dia ? `Clausurada, día ${dia}` : sanas.has(f.id) ? "Descartada" : "", marca = !estado && v.cuaderno[f.id];
-    return `<button type="button" class="nota sospechosa${estado ? " tachada" : ""}" style="--giro:${giro(i)}deg" data-hacer="verFuente" data-fuente="${f.id}"><i class="chincheta"></i>${PLUMA}<b>${esc(corto(f.nombre))}</b><span>${marca ? `¿${marca[0].toUpperCase()}${marca.slice(1)}?` : estado}</span></button>`;
+    return `<button type="button" class="nota sospechosa${estado ? " tachada" : ""}" style="transform:rotate(${giro(i)}deg)" data-hacer="verFuente" data-fuente="${f.id}"><i class="chincheta"></i>${PLUMA}<b>${esc(corto(f.nombre))}</b><span>${marca ? `¿${marca[0].toUpperCase()}${marca.slice(1)}?` : estado}</span></button>`;
   }).join("");
   const notas = [
     // La muerte lejana va la primera, cerca de las fuentes, para que su hilo tape menos.

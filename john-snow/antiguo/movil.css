@@ -1,4 +1,4 @@
-/* fd8dba3c97 Generado con npm run version: no lo edites. */
+/* 7ca27d4cc2 Generado con npm run version: no lo edites. */
 /* El móvil como mando. Comparte papel, tinta y botones con la tele (tema.css). */
 .movil { --u: 1vw; overflow: hidden; display: flex; flex-direction: column; height: 100dvh; background: var(--hoja); }
 @media (min-aspect-ratio: 16/9) { .movil { --u: 1.7778vh; } }

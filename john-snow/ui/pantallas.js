@@ -75,7 +75,7 @@ const EN_PORTADA = 4;
  * La portada. También la enseña el móvil del portavoz.
  * @param equipos [{id, nombre, nivel, dificultad, reloj}], primero el último que jugó
  * @param guardadas [{id, equipo, dia}], partidas a medias
- * @param [tele] textos de los botones que solo tiene la tele: {movil}
+ * @param [tele] textos de los botones que solo tiene la tele: {movil}, vacío si no puede conectar móviles
  */
 export function inicioHTML({ equipos = [], guardadas = [] } = {}, tele = null) {
   return `${titulo("Encontrad la fuente contaminada")}<p>El cólera ha llegado al Soho. Responded preguntas para ganar dinero, investigad las muertes y clausurad la fuente correcta antes de que sea tarde.</p>
@@ -89,7 +89,7 @@ export function nuevaHTML(equipos, { tele = null, segunda = false } = {}) {
       <fieldset><legend>Preguntas</legend>${opcion("nivel", "nino", "Niño, de 12 a 16 años", n === "nino")}${opcion("nivel", "adulto", "Adulto", n === "adulto")}${opcion("nivel", "familiar", "Familiar, se elige en cada pregunta", n === "familiar")}</fieldset>
       <fieldset><legend>Dificultad: fallecimientos con los que se pierde</legend>${Object.entries(DIFICULTADES).map(([k, x]) => opcion("dificultad", k, `${x.nombre}: ${x.muertes} en ${x.dias} días`, d === k)).join("")}</fieldset>
       <fieldset><legend>Tiempo para responder</legend>${opcion("reloj", "si", "60 segundos", u.reloj !== false)}${opcion("reloj", "no", "Sin reloj", u.reloj === false)}</fieldset>
-      <p class="fila">${tele ? boton("sala", tele.movil) + boton("equipos", "Equipos y preguntas") : ""}${boton("nueva", segunda ? "Empezar otra partida" : "Empezar", segunda ? "" : 'class="fuerte"')}</p></form>`;
+      <p class="fila">${tele ? (tele.movil ? boton("sala", tele.movil) : "") + boton("equipos", "Equipos y preguntas") : ""}${boton("nueva", segunda ? "Empezar otra partida" : "Empezar", segunda ? "" : 'class="fuerte"')}</p></form>`;
 }
 /** Marca en el formulario lo que ese equipo eligió la última vez. */
 export function ponerEquipo(radio) {

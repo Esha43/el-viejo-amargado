@@ -1,8 +1,12 @@
-// Traduce el juego para navegadores antiguos (Chrome 61 y posteriores) en la carpeta antiguo/. Lo llama version.js.
+// Traduce el juego para navegadores antiguos en la carpeta antiguo/. Lo llama version.js. Hay dos copias:
+// - app.js, movil.js y sus estilos, para Chrome 61 y posteriores;
+// - los que empiezan por tele-, solo la pantalla de la tele, para Chromium 38: las LG de 2016 y 2017, que no tienen ni rejilla ni variables de estilo.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { build } from "esbuild";
+import { build, transform } from "esbuild";
+import ts from "typescript";
 import postcss from "postcss";
+import { estilosTele } from "./antiguo-tele.js";
 
 const RAIZ = fileURLToPath(new URL("../", import.meta.url));
 
@@ -13,6 +17,14 @@ export async function traducir(huella) {
     ...comun, stdin: { contents: `import "./herramientas/apoyo.js"; import "./ui/${juego}.js";`, resolveDir: RAIZ }, outfile: `antiguo/${juego}.js`,
     define: { "import.meta.url": "BASE_ANTIGUO" }, banner: { js: `/* ${huella} Generado con npm run version: no lo edites. */\nvar BASE_ANTIGUO=document.currentScript.src;` },
   });
+  // esbuild no llega a un JavaScript tan viejo: junta los archivos, TypeScript los traduce y esbuild los encoge.
+  const junto = await build({
+    ...comun, minify: false, write: false, stdin: { contents: 'import "./herramientas/apoyo-tele.js"; import "./ui/app.js";', resolveDir: RAIZ }, define: { "import.meta.url": "BASE_ANTIGUO" },
+  });
+  const viejo = ts.transpileModule(junto.outputFiles[0].text, { compilerOptions: { target: ts.ScriptTarget.ES5, module: ts.ModuleKind.None, downlevelIteration: true } }).outputText;
+  const { code } = await transform(viejo, { minify: true, target: "es5", charset: "utf8", legalComments: "inline" });
+  writeFileSync(`${RAIZ}antiguo/tele-app.js`, `/* ${huella} Generado con npm run version: no lo edites. */\nvar BASE_ANTIGUO=document.currentScript.src;${code}`);
+  for (const [hoja, pasar] of [["tema", (css) => estilosTele(estilos(css))], ["fuentes", (css) => css.replace(/woff2/g, "woff")]]) writeFileSync(`${RAIZ}antiguo/tele-${hoja}.css`, `/* ${huella} Generado con npm run version: no lo edites. */\n${pasar(readFileSync(`${RAIZ}css/${hoja}.css`, "utf8"))}`);
   await build({ ...comun, bundle: false, format: undefined, entryPoints: ["net/peerjs.min.js"], outfile: "antiguo/peerjs.min.js" });
   for (const hoja of ["fuentes", "tema", "movil"]) writeFileSync(`${RAIZ}antiguo/${hoja}.css`, `/* ${huella} Generado con npm run version: no lo edites. */\n${estilos(readFileSync(`${RAIZ}css/${hoja}.css`, "utf8"))}`);
 }

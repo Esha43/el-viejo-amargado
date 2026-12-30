@@ -52,6 +52,8 @@ Para probar sin ese servicio: `npx peerjs --port 9000 --path /` y abrir `index.h
 
 Las teles llevan navegadores de hace años. `ui/arranque.js` mira qué entiende el navegador y carga el juego tal como está escrito o la copia de `antiguo/`, traducida con esbuild y postcss. Esa carpeta se genera con `npm run version` y no se edita a mano. Lo que falta en esos navegadores se añade en `herramientas/apoyo.js`, y los arreglos de aspecto, en `herramientas/antiguo.js`.
 
+Las LG de 2016 y 2017 (webOS 3) llevan Chromium 38, que no tiene ni rejilla ni variables de estilo. Para ellas hay otra copia, solo con la pantalla de la tele: los archivos de `antiguo/` que empiezan por `tele-`. El JavaScript pasa además por TypeScript hasta ES5; lo que falta se añade en `herramientas/apoyo-tele.js` (con core-js, licencia MIT), y la rejilla se rehace con cajas flexibles en `herramientas/antiguo-tele.js`. Si el navegador no tiene `RTCPeerConnection`, no se ofrece jugar con móviles. `prueba-tele.html` dice qué sabe hacer el navegador de una tele.
+
 Probado con Chromium 68, 79, 85, 87 y 94, que se pueden descargar de `chromium-browser-snapshots`. Por debajo de Chrome 61 no funciona. Si falta la rejilla de CSS, sale un aviso que propone usar otro aparato.
 
 ## Equipos
