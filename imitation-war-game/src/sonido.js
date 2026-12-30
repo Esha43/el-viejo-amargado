@@ -1,6 +1,9 @@
 // Sonidos hechos con el propio navegador, sin archivos. Un navegador no deja sonar una pagina hasta que se toca o se pulsa una tecla en ella.
-let au=null,sal=null,rui=null,mudo=false,aviso=()=>{};try{mudo=localStorage.getItem('iwg-mudo')=='1'}catch(e){}
-function crea(){if(au)return au;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{au=new C();sal=au.createGain();sal.gain.value=.9;const c=au.createDynamicsCompressor();sal.connect(c);c.connect(au.destination);const n=au.sampleRate,b=au.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;rui=b;window.__audio=au;au.onstatechange=()=>aviso()}catch(e){au=null}return au}
+let au=null,sal=null,rui=null,mudo=false,aviso=()=>{};
+// Jugando sin television, las dos paginas van en el mismo movil y comparten el sonido, que solo se activa al tocar
+let madre=null;try{madre=parent!==window&&parent.__local?parent.__audio||null:null}catch(e){}if(madre)addEventListener('storage',e=>{if(e.key=='iwg-mudo')mudo=e.newValue=='1'});
+try{mudo=localStorage.getItem('iwg-mudo')=='1'}catch(e){}
+function crea(){if(au)return au;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{au=madre||new C();sal=au.createGain();sal.gain.value=.9;const c=au.createDynamicsCompressor();sal.connect(c);c.connect(au.destination);const n=au.sampleRate,b=au.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;rui=b;window.__audio=au;if(!madre)au.onstatechange=()=>aviso()}catch(e){au=null}return au}
 export const haySonido=()=>!!au&&au.state=='running',callado=()=>mudo;
 export const alCambiar=f=>aviso=f;
 export function silenciar(v){mudo=v;try{localStorage.setItem('iwg-mudo',v?'1':'0')}catch(e){}aviso()}

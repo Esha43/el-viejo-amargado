@@ -100,3 +100,30 @@ export class RedMovil {
   enviar(msg) { if (this.con?.open) { this.con.send(msg); return true; } this.alEstado("cortado"); return false; }
   cerrar() { this.cerrada = true; clearInterval(this.guardia); clearTimeout(this.otra); this.peer?.destroy(); }
 }
+
+// Sin televisión: la tele va dentro de la página del móvil, en un marco, y se hablan sin red.
+const copia = (m) => JSON.parse(JSON.stringify(m));
+/** Lado del móvil: abre la tele en un marco escondido detrás de la pantalla. */
+export class RedLocal {
+  /** @param {{direccion:string, sitio:HTMLElement, token:string, nombre:string, seguir:boolean, alMensaje:(msg)=>void}} o */
+  constructor(o) { Object.assign(this, o); }
+  abrir() {
+    window.__local = this;
+    const f = this.marco = document.createElement("iframe");
+    f.id = "tvm"; f.title = "Mapa del mundo"; f.allow = "autoplay"; f.src = this.direccion; this.sitio.append(f); this.mostrar(false);
+  }
+  /** La llama la tele cuando ya puede recibir. */
+  lista(tele) { this.tele = tele; tele.alEntrar(this.token, this.nombre); if (this.seguir) tele.alMensaje(this.token, { t: "seguir" }); }
+  llega(m) { if (!this.cerrada) this.alMensaje(m); }
+  mostrar(v) { this.visible = v; this.marco.className = v ? "ve" : ""; this.marco.inert = !v; this.sitio.classList.toggle("tele", v); }
+  enviar(m) { const c = copia(m); setTimeout(() => !this.cerrada && this.tele && this.tele.alMensaje(this.token, c), 0); return true; }
+  comprobar() {}
+  cerrar() { this.cerrada = true; this.mostrar(false); this.marco.remove(); }
+}
+/** Lado de la tele. */
+export class RedTeleLocal {
+  constructor(o, movil) { Object.assign(this, o); this.movil = movil; }
+  abrir() { setTimeout(() => { this.alAbrir(); this.movil.lista(this); }, 0); }
+  enviar(token, m) { const c = copia(m); setTimeout(() => this.movil.llega(c), 0); }
+  cerrar() {}
+}
