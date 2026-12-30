@@ -118,7 +118,7 @@ export const umbral=S=>1-.1*Math.max(0,S.ronda-(S.R-3))-1e-4;
 
 // ---------- entre jugadores
 export function pedir(S,i,p){const j=S.J[i],a=S.J[p.a],ks=S.modo=='s'?['A','M']:['A','M','E'];if(S.fase!='plan'||!a||p.a==i||!a.vivo||!ks.includes(p.r)||!Number.isInteger(p.n)||p.n<1||p.n>12||!Number.isInteger(p.p)||p.p<1||Math.abs(p.p-S.pre[p.r])>2)return'Solicitud no válida';if(S.priv.filter(q=>q.de==i).length>=3)return'Ya has enviado 3 solicitudes';if(libre(S,j).oro-reservado(S,i)<p.n*p.p)return'No tienes oro para reservarlo';
- S.priv.push({id:S.nid++,de:i,a:p.a,r:p.r,n:p.n,p:p.p,est:'pend',ia:a.ia?iaVende(S,a,p):null});if(!a.ia)a.conf=false;return null}
+ S.priv.push({id:S.nid++,de:i,a:p.a,r:p.r,n:p.n,p:p.p,est:'pend',ia:a.ia?iaVende(S,a,{...p,de:i}):null});if(!a.ia)a.conf=false;return null}
 export function responder(S,i,id,v){const p=S.priv.find(p=>p.id==id&&p.a==i);if(!p||S.fase!='plan')return false;p.est=v?'si':'no';return true}
 export function proponer(S,i,p){const j=S.J[i],b=S.J[p.b];if(S.fase!='plan'||!b||p.b==i||!b.vivo||!tratados(S).includes(p.t))return'Propuesta no válida';if(S.trat.some(t=>t.t==p.t&&(t.a==i&&t.b==p.b||t.a==p.b&&t.b==i)&&(t.est=='pend'||t.est=='si'&&t.quedan>1)))return'Ya hay uno igual';if(libre(S,j).oro-reservado(S,i)<TRA[p.t].f)return'No tienes oro para la fianza';
  const t={id:S.nid++,t:p.t,a:i,b:p.b,est:'pend',pub:!!p.pub,acepta:null};if(p.t=='com'){if(!RN[p.r]||p.r=='I'||!Number.isInteger(p.n)||p.n<1||p.n>12||!Number.isInteger(p.p)||p.p<1||p.p>8)return'Propuesta no válida';Object.assign(t,{r:p.r,n:p.n,p:p.p})}
