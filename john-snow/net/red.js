@@ -5,6 +5,9 @@ export const nuevoCodigo = () => Array.from(crypto.getRandomValues(new Uint32Arr
 export const normalizarCodigo = (c) => String(c ?? "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 export const nuevoToken = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(36)).join("");
 
+/** Sin esto no hay manera de hablar con los móviles. Les falta a algunas teles. */
+export const puedeConectar = () => "RTCPeerConnection" in window;
+
 let cargando = null;
 /** PeerJS solo se descarga si se juega con móviles. */
 const cargar = () => (cargando ??= new Promise((bien, mal) => {

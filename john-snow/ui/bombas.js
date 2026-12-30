@@ -12,9 +12,9 @@ const SIMBOLO = {
 };
 
 /** Dibujo de una bomba. `ganada` la pinta de latón; si no, queda como un hueco por llenar. */
-export const bombaSVG = (c, ganada) => `<svg class="pieza${ganada ? " ganada" : ""}" viewBox="-46 -66 92 118" role="img" aria-label="Bomba de ${NOMBRE_CATEGORIA[c]}, con ${SIMBOLO[c].nombre}${ganada ? ", conseguida" : ", sin conseguir"}" style="--color:${COLOR[c]}">
+export const bombaSVG = (c, ganada) => `<svg class="pieza${ganada ? " ganada" : ""}" viewBox="-46 -66 92 118" role="img" aria-label="Bomba de ${NOMBRE_CATEGORIA[c]}, con ${SIMBOLO[c].nombre}${ganada ? ", conseguida" : ", sin conseguir"}">
   <path class="laton" d="M12-38C34-42 44-26 40 8" /><g class="cuerpo"><path d="M-14-26H-40V-10H-33V-18H-14Z"/><path d="M-13 38L-11-40H11L13 38Z"/><path d="M-17-40V-47H17V-40ZM-11-47C-10-60 10-60 11-47Z"/><circle cy="-60" r="4"/><path d="M-26 48V38H26V48Z"/></g>
-  <circle class="medalla" cy="2" r="24"/><path class="simbolo" transform="translate(-16.200 -14.200) scale(1.350)" d="${SIMBOLO[c].d}"/></svg>`;
+  <circle class="medalla" cy="2" r="24"${ganada ? ` style="fill:${COLOR[c]}"` : ""}/><path class="simbolo" transform="translate(-16.200 -14.200) scale(1.350)" d="${SIMBOLO[c].d}"/></svg>`;
 
 /** Marcador de la parte superior: las cinco piezas, con lo que falta para cada una. `nueva` es la que se acaba de ganar. */
 export const vitrinaHTML = (v, nueva) => CATEGORIAS.map((c) => {

@@ -13,7 +13,7 @@ import { equiposHTML, preguntasHTML } from "./equipos.js";
 import { guardarCopia } from "./version.js";
 import { ponerMando, esVolver } from "./mando.js";
 import { Sala } from "../net/sala.js";
-import { RedTele, nuevoCodigo } from "../net/red.js";
+import { RedTele, nuevoCodigo, puedeConectar } from "../net/red.js";
 import { crearMotor, Prohibido, VERSION } from "../engine/partida.js";
 import * as Q from "../engine/equipos.js";
 import { exportarEquipos, importarEquipos, exportarCSV, leerPreguntas, falloDe, juntar } from "../engine/archivos.js";
@@ -145,7 +145,7 @@ async function empezar() {
     equipos: Q.recientes(D).slice(0, 6).map((e) => ({ id: e.id, nombre: e.nombre, ...e.config })),
     guardadas: Q.aMedias(D).slice(0, 4).map((p) => ({ id: p.id, equipo: p.equipo.nombre, dia: p.G.ronda })),
   });
-  const inicio = () => P.inicioHTML(portada(), { movil: sala ? "Ver la sala" : "Jugar con móviles" });
+  const inicio = () => P.inicioHTML(portada(), { movil: !puedeConectar() ? "" : sala ? "Ver la sala" : "Jugar con móviles" });
   function contar() {
     const fin = finReloj = Date.now() + SEGUNDOS * 1000, reloj = $("#reloj"); let ultimo = SEGUNDOS;
     const paso = () => {
@@ -332,7 +332,7 @@ async function empezar() {
   pintarSonido(); pintarVoz(); alCargarVoces(pintarVoz); cargarEquipos();
   // Si la tele se recarga, la sala vuelve con el mismo código y los móviles entran solos.
   let anterior = null; try { anterior = JSON.parse(localStorage.getItem(CLAVE_SALA)); } catch { /* como si no hubiera */ }
-  if (anterior?.codigo && Date.now() - anterior.hora < HORAS_SALA * 3600e3) abrirSala(anterior);
+  if (puedeConectar() && anterior?.codigo && Date.now() - anterior.hora < HORAS_SALA * 3600e3) abrirSala(anterior);
   pintar();
 }
 

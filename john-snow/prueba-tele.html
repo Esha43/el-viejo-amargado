@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prueba de la tele</title>
+<style>
+body { margin: 0; padding: 30px 40px; background: #ecdcb9; color: #2f2217; font: 28px/1.45 Georgia, serif; }
+h1 { font-size: 44px; font-weight: 400; margin: 0 0 10px; }
+b.si { color: #2f5a1c; } b.no { color: #8a1c1c; }
+#navegador { font-size: 20px; word-wrap: break-word; }
+</style>
+</head>
+<body>
+<h1>Prueba de la tele</h1>
+<p>Haced una foto de esta pantalla cuando la última línea deje de decir «probando».</p>
+<div id="lista"></div>
+<p id="navegador"></p>
+<script>
+// Dice qué sabe hacer el navegador de una tele. Escrito en JavaScript antiguo para que lo entienda cualquiera. No envía nada.
+(function () {
+  var lista = document.getElementById("lista");
+  document.getElementById("navegador").textContent = navigator.userAgent + " | " + window.innerWidth + " x " + window.innerHeight;
+  function linea(nombre) {
+    var p = document.createElement("div"), b = document.createElement("b");
+    p.appendChild(document.createTextNode(nombre + ": ")); p.appendChild(b); lista.appendChild(p);
+    return function (bien, texto) { b.className = bien ? "si" : "no"; b.textContent = texto || (bien ? "sí" : "no"); };
+  }
+  function css(a, b) { return !!(window.CSS && CSS.supports && CSS.supports(a, b)); }
+  linea("Rejilla")(css("display", "grid"));
+  linea("Variables de estilo")(css("--a", "0"));
+  linea("Descargas modernas")("fetch" in window);
+  linea("Sonido")("AudioContext" in window || "webkitAudioContext" in window);
+  linea("Guardar partidas")((function () { try { localStorage.setItem("prueba", "1"); localStorage.removeItem("prueba"); return true; } catch (e) { return false; } })());
+  linea("WebSocket")("WebSocket" in window);
+
+  // Conectar móviles: no basta con que exista, hay que abrir un canal entre dos conexiones de esta misma página.
+  var RTC = window.RTCPeerConnection || window.webkitRTCPeerConnection, canal = linea("Conectar móviles"), hecho = false;
+  function fin(bien, texto) { if (!hecho) { hecho = true; canal(bien, texto); } }
+  if (!RTC) return fin(false, "no existe");
+  canal(false, "probando…");
+  setTimeout(function () { fin(false, "existe, pero el canal no se abre"); }, 12000);
+  try {
+    var Sesion = window.RTCSessionDescription, Candidato = window.RTCIceCandidate, a = new RTC({ iceServers: [] }), b = new RTC({ iceServers: [] });
+    var mal = function (e) { fin(false, "existe, pero falla: " + (e && (e.message || e.name) || e)); }, nada = function () {};
+    a.onicecandidate = function (e) { if (e.candidate) b.addIceCandidate(new Candidato(e.candidate), nada, nada); };
+    b.onicecandidate = function (e) { if (e.candidate) a.addIceCandidate(new Candidato(e.candidate), nada, nada); };
+    b.ondatachannel = function (e) { e.channel.onmessage = function (m) { fin(m.data === "hola", m.data === "hola" ? "sí, el canal funciona" : "el canal no llega bien"); }; };
+    var c = a.createDataChannel("prueba"); c.onopen = function () { c.send("hola"); };
+    a.createOffer(function (o) {
+      a.setLocalDescription(new Sesion(o), function () {
+        b.setRemoteDescription(new Sesion(o), function () {
+          b.createAnswer(function (r) { b.setLocalDescription(new Sesion(r), function () { a.setRemoteDescription(new Sesion(r), nada, mal); }, mal); }, mal);
+        }, mal);
+      }, mal);
+    }, mal);
+  } catch (e) { mal(e); }
+})();
+</script>
+</body>
+</html>

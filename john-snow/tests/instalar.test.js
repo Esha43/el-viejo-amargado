@@ -40,6 +40,10 @@ test("las flechas van a lo que está más cerca en esa dirección", () => {
 
 test("la copia para teles antiguas está al día y no lleva nada que no entiendan", () => {
   for (const f of ["app.js", "movil.js", "tema.css", "movil.css", "fuentes.css"]) assert.ok(leer(`antiguo/${f}`).startsWith(`/* ${huella()} `), `${f}: npm run version`);
+  // La de las LG de 2016 y 2017: ni variables, ni rejilla, ni clases o funciones flecha.
+  for (const f of ["tele-app.js", "tele-tema.css", "tele-fuentes.css"]) assert.ok(leer(`antiguo/${f}`).startsWith(`/* ${huella()} `), `${f}: npm run version`);
+  assert.doesNotMatch(leer("antiguo/tele-tema.css"), /var\(|[^n]max\(|:has\(|display: grid|(?:^|[ ;{])(?:gap|inset|padding-inline|padding-block):/m);
+  assert.ok(!/\)=>|[;}]class |[;{}]const /.test(leer("antiguo/tele-app.js")), "tele-app.js lleva JavaScript nuevo");
   for (const f of ["app.js", "movil.js", "peerjs.min.js"]) assert.doesNotMatch(leer(`antiguo/${f}`), /\?\?=|[\w)\]]\?\.[a-zA-Z_$([]/, f);
   for (const f of ["tema.css", "movil.css"]) assert.doesNotMatch(leer(`antiguo/${f}`), /[^n]max\(|[^-]\bmin\(|:has\(|:is\(|focus-visible|[{; ]inset:/, f);
 });

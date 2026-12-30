@@ -5,7 +5,8 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const RAIZ = new URL("../", import.meta.url);
-const CARPETAS = { antiguo: /\.(css|js)$/, css: /\.css$/, data: /\.(json|svg)$/, engine: /\.js$/, fonts: /\.woff2$/, img: /\.png$/, net: /\.js$/, ui: /\.js$/ };
+// La copia tele- no va en la lista: es para navegadores que no guardan el juego.
+const CARPETAS = { antiguo: /^(?!tele-).+\.(css|js)$/, css: /\.css$/, data: /\.(json|svg)$/, engine: /\.js$/, fonts: /\.woff2$/, img: /\.png$/, net: /\.js$/, ui: /\.js$/ };
 
 export function calcular() {
   const archivos = ["index.html", "movil.html", "manifest.json", ...Object.entries(CARPETAS).flatMap(([c, vale]) => readdirSync(new URL(`${c}/`, RAIZ)).filter((f) => vale.test(f)).sort().map((f) => `${c}/${f}`))];
@@ -17,7 +18,7 @@ export const cabecera = ({ version, archivos }) => `const VERSION = "${version}"
 /** Resume los archivos de los que sale la carpeta antiguo/, para saber si está al día. */
 export function huella() {
   const h = createHash("sha256");
-  for (const f of ["herramientas/antiguo.js", "herramientas/apoyo.js", ...["css", "engine", "net", "ui"].flatMap((c) => readdirSync(new URL(`${c}/`, RAIZ)).sort().map((f) => `${c}/${f}`))]) h.update(f).update(readFileSync(new URL(f, RAIZ)));
+  for (const f of [..."antiguo antiguo-tele apoyo apoyo-tele".split(" ").map((f) => `herramientas/${f}.js`), ...["css", "engine", "net", "ui"].flatMap((c) => readdirSync(new URL(`${c}/`, RAIZ)).sort().map((f) => `${c}/${f}`))]) h.update(f).update(readFileSync(new URL(f, RAIZ)));
   return h.digest("hex").slice(0, 10);
 }
 

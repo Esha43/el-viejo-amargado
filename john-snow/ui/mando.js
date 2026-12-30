@@ -59,7 +59,7 @@ export function ponerMando({ plano, carta, hoja, tablero }) {
     const paso = FLECHA[e.key], aqui = document.activeElement ?? document.body;
     if (!paso || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || aqui === plano) return;
     if (aqui.type === "radio" && paso[0]) return; // dentro del grupo, el navegador ya cambia de opción
-    const escribe = aqui.matches("input:not([type=radio], [type=file])");
+    const escribe = aqui.matches("input:not([type=radio]):not([type=file])");
     if (escribe && paso[0] && !(paso[0] < 0 ? aqui.selectionEnd === 0 : aqui.selectionStart === aqui.value.length)) return;
     // Hacia arriba y abajo no se cambia de zona: del plano al panel se pasa hacia los lados.
     const zona = [carta, hoja, plano].find((z) => z.contains(aqui));
