@@ -6,7 +6,9 @@ export const ARMAS={s:['inf','tan','bar','avi'],m:['inf','art','tan','dro','bar'
 export const RN={A:'alimentos',M:'materias primas',E:'energía',I:'industria'};
 export const MOD={s:{R:12,k:3,t:90,n:'Sencillo',ini:3,cada:3,priv:0},m:{R:16,k:4,t:150,n:'Medio',ini:4,cada:2,priv:4},x:{R:22,k:5,t:240,n:'Máximo',ini:5,cada:2,priv:3}};
 export const FAMS={conquista:'Conquista',mercado:'Mercado',rutas:'Rutas',industria:'Industria',riqueza:'Riqueza',militar:'Poder militar'};
-export const DIF={f:{n:'Fácil',d:'Los rivales tienen menos oro y una orden menos.'},n:{n:'Normal',d:'Los rivales juegan con tus mismas reglas.'},d:{n:'Difícil',d:'Los rivales tienen más oro y una orden más.'}};
+// en facil, los rivales no atacan antes de la ronda 4, ni a una persona antes de la 6
+export const TREGUA={todos:4,persona:6};
+export const DIF={f:{n:'Fácil',d:'Los rivales tienen menos oro, una orden menos y no te atacan hasta la ronda 6.'},n:{n:'Normal',d:'Los rivales juegan con tus mismas reglas.'},d:{n:'Difícil',d:'Los rivales tienen más oro y una orden más.'}};
 // oro por ronda de los rivales del modo de un jugador, segun la dificultad
 export const EXTRA={f:-4,d:6};
 export const CRECE=3; // cada cuantas rondas crece la poblacion
@@ -64,9 +66,9 @@ export const puenteAbierto=(S,l)=>!!l.puente&&!l.puente.obra&&!l.puente.cerrado;
 const cruza=(S,l,i)=>puenteAbierto(S,l)&&(l.puente.o==i||transito(S,l.puente.o,i));
 export const bloqueado=(S,i)=>!!S.bloq&&S.bloq.contra.includes(i);
 export const fuerzaMar=(S,i)=>mias(S,i).reduce((s,g)=>s+fz(g.u,'a',MARES),0);
-/** Adonde llega un ejercito: Map region -> {d, mar}. Hasta 3 regiones por terreno propio o autorizado; se detiene al entrar en ajeno. */
+/** Adonde llega un ejercito: Map region -> {d, mar}. Hasta 3 regiones por terreno propio o autorizado; se detiene al entrar en ajeno. Desde un puerto, tambien a cualquier otra region con puerto. */
 export function alcance(S,de,i){const R=S.m.R,d=new Map([[de,{d:0}]]),q=[de];
- for(const c of q){const w=d.get(c);if(w.d>=3||c!=de&&R[c].o!=i&&!(R[c].o>=0&&transito(S,i,R[c].o)))continue;const sale=[...R[c].v];for(const l of R[c].mar){const v=l.a==c?l.b:l.a;if(cruza(S,l,i))sale.push(v);else if(c==de&&R[c].port&&!bloqueado(S,i)&&!d.has(v)){d.set(v,{d:1,mar:true})}}
+ for(const c of q){const w=d.get(c);if(w.d>=3||c!=de&&R[c].o!=i&&!(R[c].o>=0&&transito(S,i,R[c].o)))continue;const sale=[...R[c].v];if(c==de&&R[c].port&&!bloqueado(S,i))for(const t of R)if(t.port&&!d.has(t.id))d.set(t.id,{d:1,mar:true});for(const l of R[c].mar){const v=l.a==c?l.b:l.a;if(cruza(S,l,i))sale.push(v);else if(c==de&&R[c].port&&!bloqueado(S,i)&&!d.has(v)){d.set(v,{d:1,mar:true})}}
   for(const v of sale)if(!d.has(v)||d.get(v).mar){d.set(v,{d:w.d+1});q.push(v)}}
  for(const [v,w] of d)if(w.mar)w.d=1;d.delete(de);return d}
 export const cupoMar=(S,g)=>((3+3*(g.u.bar||0))/(activa(S,'temporal')?2:1))|0;
@@ -98,7 +100,7 @@ export function porque(S,j,o){const R=S.m.R,g=R[o.t=='mov'?o.de:o.en],ent=n=>Num
  if(o.t=='rec')return!ent(o.n)?'Cantidad no válida':g.pop-o.n<4?'Quedaría muy poca población':null;
  if(o.t=='lic')return!ent(o.n)||quedan(S,j,g.id).inf<o.n?'No hay tanta infantería':null;
  if(o.t=='fab'){const a=ARM[o.u];if(!a||o.u=='inf'||!ARMAS[S.modo].includes(o.u)||!ent(o.n))return'Arma no válida';if(g.t!='I')return'Hace falta una región industrial';if(g.niv<a.niv&&!j.innov)return'Hace falta industria de nivel '+a.niv;if(MARES.includes(o.u)&&!g.port)return'Hace falta un puerto en esta región';return SINGENTE.includes(o.u)||g.pop-o.n>=4?null:'Quedaría muy poca población'}
- if(o.t=='mov'){const t=R[o.a];if(!t||t==g||!o.u)return'Destino no válido';const v=movible(S,o,i),q=quedan(S,j,g.id);let n=0;for(const k of TODAS){const x=o.u[k]||0;if(!Number.isInteger(x)||x<0||x>v.u[k]||x>q[k])return'Alguna unidad no puede llegar';n+=x}if(!n)return'Elige alguna unidad';if(t.o!=i&&!terr(o.u)&&!o.u.avi)return'Hacen falta tropas o aviones';if(v.mar&&carga(o.u)>cupoMar(S,g))return'No caben: por mar van '+cupoMar(S,g)+' cargas';return null}
+ if(o.t=='mov'){const t=R[o.a];if(!t||t==g||!o.u)return'Destino no válido';const v=movible(S,o,i),q=quedan(S,j,g.id);let n=0;for(const k of TODAS){const x=o.u[k]||0;if(!Number.isInteger(x)||x<0||x>v.u[k]||x>q[k])return'Alguna unidad no puede llegar';n+=x}if(!n)return'Elige alguna unidad';if(t.o!=i&&!terr(o.u)&&!o.u.avi)return'Hacen falta tropas o aviones';if(v.mar&&carga(o.u)>cupoMar(S,g))return'No caben: por mar van '+cupoMar(S,g)+' cargas. Quita tropas o trae barcos';return null}
  if(o.t=='con'){if(o.q=='puerto')return g.port||!g.sitio?'Aquí no cabe un puerto':null;if(o.q=='industria')return g.t!='I'||g.niv>=3?'No se puede mejorar':null;const l=S.m.L[o.l];if(S.modo=='s'||!l||!l.est||l.a!=g.id&&l.b!=g.id)return'Aquí no hay estrecho';const w=R[l.a==g.id?l.b:l.a];
   if(o.q=='puente')return l.puente?'Ya hay un puente':w.o==i||w.o<0||transito(S,i,w.o)?null:'Necesitas un tratado de tránsito con '+S.J[w.o].n;if(o.q=='reparar')return l.puente&&l.puente.cerrado?null:'No está cerrado'}
  if(o.t=='ope'){if(o.q=='sabotaje'){const l=S.m.L[o.l];if(S.modo=='s'||!l||!l.puente||l.puente.cerrado||l.puente.prot>=S.ronda)return'Ese puente no se puede sabotear';return j.agente||[l.a,l.b].some(x=>x==g.id||R[x].vec.includes(g.id))?null:'Está demasiado lejos'}
@@ -277,7 +279,7 @@ export function ia(S,j,quieto){const R=S.m.R,g=mias(S,j.i),i=j.i,F_=j.niv=='f',D
  if(!quieto){for(let k=j.cartas.length-1;k>=0;k--){const c=j.cartas[k];if(PRIVADAS[c].reg)jugarCarta(S,i,k,uno(S,g).id);else jugarCarta(S,i,k)}if(puedeCambiar(S,j)&&avance(S,j,[j.alt])>j.av+.1)cambiar(S,i);
   if(fam.includes('industria')){const x=g.filter(x=>x.t=='I'&&x.niv<3)[0];if(x)mete({t:'con',q:'industria',en:x.id})}
   // ataques
-  const al=new Map(g.map(x=>[x.id,terr(x.u)?alcance(S,x.id,i):new Map]));const ob=R.filter(x=>x.o!=i).map(x=>[x,valor(S,j,x)]).filter(x=>x[1]>0).map(([x,v])=>[x,v/(defensa(S,x)+3)*(F_?.2+1.4*azar(S):.8+.4*azar(S))]).sort((a,b)=>b[1]-a[1]);let n=0;
+  const al=new Map(g.map(x=>[x.id,terr(x.u)?alcance(S,x.id,i):new Map]));const ob=R.filter(x=>x.o!=i&&!(F_&&(S.ronda<TREGUA.todos||x.o>=0&&!S.J[x.o].ia&&S.ronda<TREGUA.persona))).map(x=>[x,valor(S,j,x)]).filter(x=>x[1]>0).map(([x,v])=>[x,v/(defensa(S,x)+3)*(F_?.2+1.4*azar(S):.8+.4*azar(S))]).sort((a,b)=>b[1]-a[1]);let n=0;
   for(const [t] of ob){if(n>(F_?0:(S.modo=='x'?1:0)+(D_?1:0))||j.ord.length>=tope-1)break;const D=(defensa(S,t)+(t.o>=0?2:0))*(F_?1.5:1.1),pl=[];let F=0;for(const x of g.filter(x=>al.get(x.id).has(t.id)).sort((a,b)=>FA(b.u)-FA(a.u))){const q=quedan(S,j,x.id),v=movible(S,{de:x.id,a:t.id},i),u={};let cap=v.mar?cupoMar(S,x):99;const deja=x.vec.some(k=>R[k].o>=0&&R[k].o!=i)?1:0;for(const k of['tan','art','dro','inf']){let m=Math.min(q[k],v.u[k],cap/ARM[k].carga|0);if(k=='inf')m=Math.max(0,m-deja);u[k]=m;cap-=m*ARM[k].carga}if(!u.inf&&!u.tan)continue;if(v.u.avi)u.avi=Math.min(q.avi,v.u.avi);pl.push({t:'mov',de:x.id,a:t.id,u});F+=ataque(S,{de:x.id,u});if(F>D)break}
    if(F>D&&pl.length<=tope-j.ord.length){pl.forEach(mete);n++}}
   // armas y soldados

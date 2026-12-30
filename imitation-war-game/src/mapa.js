@@ -6,8 +6,10 @@ export function azar(s){return()=>(s=(s*48271)%2147483647)/2147483647}
 function ruido(r,n0){const oct=[];for(let o=0;o<5;o++){const n=n0<<o,m=Math.ceil(n*.6)+1,g=new Float32Array((n+2)*(m+2));for(let i=0;i<g.length;i++)g[i]=r();oct.push([n,g,n+2])}
  return(x,y)=>{let v=0,a=1,s=0;for(const[n,g,w]of oct){const u=x*n,q=y*n*.5625,i=u|0,j=q|0;let f=u-i,h=q-j;f=f*f*(3-2*f);h=h*h*(3-2*h);const k=i+j*w;v+=a*((g[k]*(1-f)+g[k+1]*f)*(1-h)+(g[k+w]*(1-f)+g[k+w+1]*f)*h);s+=a;a*=.5}return v/s}}
 export function crearMundo(semilla,nj,modo){let mejor=null;
- for(let k=0;k<60;k++){const m=intento((semilla*131+k*7919)%2147483646+1,nj,modo);if(!m)continue;const n=m.R.filter(g=>g.port&&g.o<0).length;if(!mejor&&n>1)mejor=m;if(m.nc>=3&&m.gran.length>20&&n>=4&&(modo=='s'||m.L.filter(l=>l.est).length>=2))return m;if(mejor&&k>14)return mejor}
+ for(let k=0;k<60;k++){const m=intento((semilla*131+k*7919)%2147483646+1,nj,modo);if(!m)continue;const n=m.R.filter(g=>g.port&&g.o<0).length;if(n>1&&(!mejor||m.ais<mejor.ais))mejor=m;if(!m.ais&&m.nc>=3&&m.gran.length>20&&n>=4&&(modo=='s'||m.L.filter(l=>l.est).length>=2))return m;if(mejor&&!mejor.ais&&k>14||mejor&&k>24)return mejor}
  if(mejor)return mejor;throw Error('No se pudo crear el mundo')}
+/** Cuantos paises no tienen ninguna region neutral al lado por tierra. */
+export const aislados=(R,nj)=>{let n=0;for(let i=0;i<nj;i++)if(!R.some(g=>g.o==i&&[...g.v].some(v=>R[v].o<0)))n++;return n};
 function intento(sem,nj,modo){
  const r=azar(sem);for(let i=0;i<9;i++)r();
  const NR=Math.max(12,nj*{s:5,m:6,x:8}[modo]),INI={s:3,m:4,x:5}[modo];
@@ -51,8 +53,11 @@ function intento(sem,nj,modo){
  for(const g of R)if(!g.port){const c=cos.filter(c=>reg[c]==g.id);if(c.length>12){const p=c[r()*c.length|0];g.sitio=[(p%GW+.5)*PASO,((p/GW|0)+.5)*PASO];if(r()<.3)g.port=g.sitio}}
  const vec=g=>[...g.v,...(g.mar||[]).map(l=>l.a==g.id?l.b:l.a)];
  // paises
- for(const g of R){g.o=-1;g.pais=null}const sd=[R[r()*NR|0]];while(sd.length<nj)sd.push(R.filter(g=>!sd.includes(g)).sort((a,b)=>Math.min(...sd.map(s=>Math.hypot(b.x-s.x,b.y-s.y)))-Math.min(...sd.map(s=>Math.hypot(a.x-s.x,a.y-s.y))))[0]);
- sd.forEach((g,i)=>g.o=i);for(let t=1;t<INI;t++)for(let i=0;i<nj;i++){const c=new Set;R.filter(g=>g.o==i).forEach(g=>g.v.forEach(v=>R[v].o<0&&c.add(v)));if(!c.size)R.filter(g=>g.o==i).forEach(g=>vec(g).forEach(v=>R[v].o<0&&c.add(v)));if(!c.size)return null;const b=[...c].sort((a,b)=>Math.hypot(R[a].x-sd[i].x,R[a].y-sd[i].y)-Math.hypot(R[b].x-sd[i].x,R[b].y-sd[i].y))[0];R[b].o=i}
+ // se prueban varios repartos: nadie debe empezar encerrado en una isla, sin una region neutral a la que llegar por tierra
+ const reparte=s0=>{for(const g of R){g.o=-1;g.pais=null}const sd=[R[s0]];while(sd.length<nj)sd.push(R.filter(g=>!sd.includes(g)).sort((a,b)=>Math.min(...sd.map(s=>Math.hypot(b.x-s.x,b.y-s.y)))-Math.min(...sd.map(s=>Math.hypot(a.x-s.x,a.y-s.y))))[0]);
+ sd.forEach((g,i)=>g.o=i);for(let t=1;t<INI;t++)for(let i=0;i<nj;i++){const c=new Set;R.filter(g=>g.o==i).forEach(g=>g.v.forEach(v=>R[v].o<0&&c.add(v)));if(!c.size)R.filter(g=>g.o==i).forEach(g=>vec(g).forEach(v=>R[v].o<0&&c.add(v)));if(!c.size)return 99;const b=[...c].sort((a,b)=>Math.hypot(R[a].x-sd[i].x,R[a].y-sd[i].y)-Math.hypot(R[b].x-sd[i].x,R[b].y-sd[i].y))[0];R[b].o=i}
+ return aislados(R,nj)};
+ const s0=r()*NR|0;let ais=99,bs=-1;for(let k=0;k<NR&&ais;k++){const n=reparte((s0+k)%NR);if(n<ais){ais=n;bs=(s0+k)%NR}}if(bs<0)return null;if(ais)reparte(bs);
  const PA=[];for(let i=0;i<nj;i++)PA.push({n:NOMPAIS[i],regs:R.filter(g=>g.o==i).map(g=>g.id)});let nn=0;
  for(const g of R)if(g.o<0&&!g.vis){const q=[g];g.vis=1;for(let h=0;h<q.length&&q.length<3;h++)for(const v of q[h].v)if(R[v].o<0&&!R[v].vis&&q.length<3){R[v].vis=1;q.push(R[v])}PA.push({n:NOMNEU[nn++%NOMNEU.length],neu:1,regs:q.map(x=>x.id)})}
  PA.forEach((p,i)=>p.regs.forEach(x=>R[x].pais=i));
@@ -70,7 +75,7 @@ function intento(sem,nj,modo){
  const ab=[];for(let j=0;j<CH;j++){if(j>5&&j<CH-5){dt[j*CW]=Math.abs(j-CH/2)*.2;ab.push(j*CW)}}while(ab.length){ab.sort((a,b)=>dt[b]-dt[a]);const c=ab.pop(),i=c%CW,j=c/CW|0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const x=i+a,y=j+b;if((!a&&!b)||x<0||y<1||x>=CW||y>=CH-1)continue;const w=agua(x,y);if(w>=99)continue;const d=dt[c]+Math.hypot(a,b)*(1+w*.35+(y<5||y>CH-6?2.5:0)),v=y*CW+x;if(d<dt[v]-1e-4){dt[v]=d;pv[v]=c;if(!ab.includes(v))ab.push(v)}}}
  let gf=-1;for(let j=5;j<CH-5;j++){const v=j*CW+CW-1;if(dt[v]<1e9&&(gf<0||dt[v]<dt[gf]))gf=v}let gran=[];for(let c=gf;c>=0;c=pv[c])gran.unshift([(c%CW+.5)*q*PASO,((c/CW|0)+.5)*q*PASO]);for(let k=0;k<6;k++)gran=gran.map((p,i)=>i&&i<gran.length-1?[(gran[i-1][0]+p[0]*2+gran[i+1][0])/4,(gran[i-1][1]+p[1]*2+gran[i+1][1])/4]:p);
  const pu=R.filter(g=>g.port).sort((a,b)=>dg(a)-dg(b));function dg(g){return Math.min(...gran.map(p=>Math.hypot(p[0]-g.port[0],p[1]-g.port[1])))}pu.forEach((g,i)=>g.gr=i<4||dg(g)<190);for(const g of R){g.mar=L.filter(l=>l.a==g.id||l.b==g.id)}
- return{sem,gran,nc:gr.length,R,L,PA,rios,reg,fm,nj,modo,vec}}
+ return{sem,ais,gran,nc:gr.length,R,L,PA,rios,reg,fm,nj,modo,vec}}
 // fondo: mar con batimetria y relieve sombreado
 export function fondo(m){const c=document.createElement('canvas');c.width=MW;c.height=MH;const x=c.getContext('2d');
  x.fillStyle='#24677f';x.fillRect(0,0,MW,MH);x.lineJoin='round';[[120,'#2a7088'],[84,'#317b93'],[52,'#3b889f'],[28,'#4d9bb0'],[11,'#77b8c6']].forEach(([w,k])=>{x.lineWidth=w;x.strokeStyle=k;x.stroke(m.todo)});
