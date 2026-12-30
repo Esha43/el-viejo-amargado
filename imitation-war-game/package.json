@@ -1,0 +1,3 @@
+{ "name": "imitation-war-game", "private": true, "type": "module",
+  "scripts": { "test": "node --test tests/*.test.js", "construir": "node construir.js" },
+  "devDependencies": { "esbuild": "^0.28.2" } }
