@@ -81,19 +81,25 @@ const fl=t>T3-.5&&t<T3+2.2?(t<T3?su((t-T3+.5)*2):1-su((t-T3)/2.2)):0;if(fl){x.fi
 if(t>T4){const e=su((t-T4)/1);x.globalAlpha=e;focos(t);x.globalAlpha=1;x.save();x.translate(0,(1-e)*H*.6);alien(t);x.restore()}capas(t)}
 const calma=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // sonido sintetizado
+// dentro de la partida se usa el sonido de la television, que ya esta desbloqueado: un marco nuevo no puede sonar sin que lo toquen
+let deLaTele=null;try{deLaTele=parent!==window&&parent.__audio||null}catch(e){}
 let ac,vol,mudo=false,prox=0,hechos={};
 function nota(f,t,d,tipo,g,f2){const o=ac.createOscillator(),a=ac.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);a.gain.setValueAtTime(.0001,t);a.gain.linearRampToValueAtTime(g,t+.012);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a).connect(vol);o.start(t);o.stop(t+d+.02)}
 function ruido(t,d,g,fr){const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),q=b.getChannelData(0);for(let i=0;i<q.length;i++)q[i]=(Math.random()*2-1)*Math.pow(1-i/q.length,2);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),a=ac.createGain();s.buffer=b;f.type=fr>3000?'highpass':'lowpass';f.frequency.value=fr;a.gain.value=g;s.connect(f).connect(a).connect(vol);s.start(t)}
 const una=(k,t,q,f)=>{if(t>=q&&!hechos[k]){hechos[k]=1;f(ac.currentTime)}};
 const MEL=[69,0,72,69,0,76,74,72,67,0,71,67,0,74,72,71],BAJ=[45,45,43,43],hz=m=>440*Math.pow(2,(m-69)/12);
-function suena(t){if(!ac)return;for(let i=0;i<4;i++)una('s'+i,t,.5+i*1.1,n=>{nota(880,n,.25,'sine',.18);nota(1320,n+.18,.3,'sine',.12)});
+function sal(){vol=ac.createGain();vol.connect(ac.destination);vol.gain.value=mudo?0:.9}
+for(const e of['pointerdown','keydown'])addEventListener(e,()=>{if(!ac||ac.state=='running')return;if(ac==deLaTele)try{ac=new(window.AudioContext||webkitAudioContext)();sal()}catch(e){ac=deLaTele}Promise.resolve(ac.resume()).catch(()=>{})},true);
+addEventListener('pagehide',()=>{if(vol)vol.disconnect()});
+function suena(t){if(!ac)return;if(ac.state!='running'){if(t>T4)prox=Math.ceil((t-T4)/(60/BPM/2));return}for(let i=0;i<4;i++)una('s'+i,t,.5+i*1.1,n=>{nota(880,n,.25,'sine',.18);nota(1320,n+.18,.3,'sine',.12)});
 una('z',t,5,n=>nota(55,n,8,'sawtooth',.12,110));una('m',t,8.8,n=>nota(40,n,4,'square',.12,70));
 imp.forEach((p,i)=>una('i'+i,t,p.t,n=>{nota(1400,n,.3,'sawtooth',.09,120);ruido(n+.12,.9,.5,420)}));una('r',t,17.2,n=>nota(90,n,3.8,'sawtooth',.2,900));una('b',t,T3,n=>{ruido(n,3.5,1,260);nota(110,n,2.5,'sine',.6,25)});
 if(t>T4){const c=60/BPM/2,k=Math.floor((t-T4)/c);while(prox<=k+1){const n=ac.currentTime+Math.max(0,T4+prox*c-t),i=prox%16;if(i%2==0)nota(130,n,.16,'sine',.5,45);else ruido(n,.05,.16,6000);if(i%4==2)ruido(n,.14,.3,1800);nota(hz(BAJ[(prox>>3)%4]+(i%2?12:0)),n,c*.8,'triangle',.24);if(MEL[i])nota(hz(MEL[i]),n,c*.85,'square',.07);prox++}}}
+try{mudo=!!deLaTele&&localStorage.getItem('iwg-mudo')=='1'}catch(e){}if(mudo)$('son').textContent='Poner sonido';
 let t0=null,fijo=null;
 function bucle(){const t=fijo??(t0==null?0:(performance.now()-t0)/1000);dibuja(t);if(t0!=null)suena(t);if(fijo==null)requestAnimationFrame(bucle)}
-function empieza(){$('ini').hidden=true;hechos={};prox=0;try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();if(!vol){vol=ac.createGain();vol.connect(ac.destination)}vol.gain.value=mudo?0:.5}catch(e){ac=null}t0=performance.now()}
-$('go').onclick=$('otra').onclick=empieza;$('son').onclick=()=>{mudo=!mudo;if(vol)vol.gain.value=mudo?0:.5;$('son').textContent=mudo?'Poner sonido':'Quitar sonido'};
+function empieza(){$('ini').hidden=true;hechos={};prox=0;try{ac=ac||deLaTele||new(window.AudioContext||webkitAudioContext)();if(ac.state!='running')Promise.resolve(ac.resume()).catch(()=>{});if(!vol)sal()}catch(e){ac=null}t0=performance.now()}
+$('go').onclick=$('otra').onclick=empieza;$('son').onclick=()=>{mudo=!mudo;if(vol)vol.gain.value=mudo?0:.9;$('son').textContent=mudo?'Poner sonido':'Quitar sonido'};
 window.ver=t=>{fijo=t;$('ini').hidden=true;dibuja(t)};
 bucle();
 

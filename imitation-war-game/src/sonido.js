@@ -1,6 +1,6 @@
 // Sonidos hechos con el propio navegador, sin archivos. Un navegador no deja sonar una pagina hasta que se toca o se pulsa una tecla en ella.
 let au=null,sal=null,rui=null,mudo=false,aviso=()=>{};try{mudo=localStorage.getItem('iwg-mudo')=='1'}catch(e){}
-function crea(){if(au)return au;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{au=new C();sal=au.createGain();sal.gain.value=.9;const c=au.createDynamicsCompressor();sal.connect(c);c.connect(au.destination);const n=au.sampleRate,b=au.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;rui=b;au.onstatechange=()=>aviso()}catch(e){au=null}return au}
+function crea(){if(au)return au;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{au=new C();sal=au.createGain();sal.gain.value=.9;const c=au.createDynamicsCompressor();sal.connect(c);c.connect(au.destination);const n=au.sampleRate,b=au.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;rui=b;window.__audio=au;au.onstatechange=()=>aviso()}catch(e){au=null}return au}
 export const haySonido=()=>!!au&&au.state=='running',callado=()=>mudo;
 export const alCambiar=f=>aviso=f;
 export function silenciar(v){mudo=v;try{localStorage.setItem('iwg-mudo',v?'1':'0')}catch(e){}aviso()}
