@@ -1,4 +1,4 @@
-import{MW,MH,GW,GH,PASO,fondo}from'./mapa.js';
+import{MW,MH,GW,GH,PASO,fondo}from'./mapa.js';import{UNI,ORDEN,bandera,dibujo}from'./insignias.js';
 // Pintado del atlas, compartido por la television y el movil
 export const COL=['#c63f4d','#e0a02a','#3f8f5a','#7b57a6','#d96f35','#2f5590'],OSC=['#7d1c2a','#8a5a08','#1d5534','#472c6b','#8a3a10','#152f58'],NEU='#d9d2bf';
 export const TIP={A:{n:'Agrícola',r:'alimentos',c:'#8fa63c'},M:{n:'Minera',r:'materias primas',c:'#a5714a'},E:{n:'Energética',r:'energía',c:'#e3b02d'},I:{n:'Industrial',r:'industria',c:'#5f7f96'}};
@@ -23,6 +23,11 @@ export function crearLienzos(m){m.fo=fondo(m);m.lz={};
  m.sucio=()=>{m.lz={}};
  // mar: rotulos en los huecos mas grandes
  const h=[];for(let j=70;j<MH-60;j+=30)for(let i=190;i<MW-180;i+=30){let d=1e9;for(let c=0;c<m.reg.length;c+=7)if(m.reg[c]>=0)d=Math.min(d,Math.hypot((c%GW*PASO-i)/1.7,(c/GW|0)*PASO-j));if(d>38)h.push([d,i,j])}h.sort((a,b)=>b[0]-a[0]);m.mares=[];for(const q of h)if(m.mares.length<4&&m.mares.every(p=>Math.hypot(p[1]-q[1],p[2]-q[2])>330))m.mares.push(q);['Mar de Turing','Océano de Nash','Mar de Bletchley','Golfo del Dilema'].forEach((n,i)=>m.mares[i]&&(m.mares[i][3]=n))}
+/** Las tropas de una region: las propias, una a una; de las demas solo se ve el tamaño. */
+export function tropas(x,g,y,k,n,own){const L=[];if(own)for(const q of ORDEN)if(g.u[q]&&q!='bar'&&q!='sub')L.push([q,g.u[q]]);if(own?!L.length:!n)return 0;
+ const c=g.o<0?'#6d6756':OSC[g.o],caja=(X,Y,w,h)=>{x.fillStyle='#fffaf0';x.fillRect(X-w/2-1.2*k,Y-h/2-1.2*k,w+2.4*k,h+2.4*k);x.fillStyle=c;x.fillRect(X-w/2,Y-h/2,w,h)};
+ if(!own){caja(g.x,y,(6+n*10)*k,15*k);for(let i=0;i<n;i++)dibujo(x,'inf',g.x+(i-(n-1)/2)*10*k+.6*k,y,.52*k,'#fffaf0',c);return 1}
+ const F=[];for(let i=0;i<L.length;i+=L.length==4?2:3)F.push(L.slice(i,i+(L.length==4?2:3)));F.forEach((f,j)=>{const an=26*k,Y=y+j*15*k;caja(g.x,Y,f.length*an+3*k,15*k);f.forEach(([q,m],i)=>{const X=g.x+(i-(f.length-1)/2)*an;dibujo(x,q,X-5.5*k,Y,.54*k,'#fffaf0',c);rot(x,m,X+7*k,Y+.5*k,12*k,'800 $ '+FN,'#fffaf0')})});return F.length}
 export function escudo(x,X,Y,e,c,o,n,num){x.save();x.translate(X,Y);x.scale(e,e);x.beginPath();x.moveTo(-10,-11);x.lineTo(10,-11);x.lineTo(10,1);x.quadraticCurveTo(9,9,0,13);x.quadraticCurveTo(-9,9,-10,1);x.closePath();x.fillStyle=c;x.strokeStyle='#fffaf0';x.lineWidth=2.4;x.shadowColor='#0007';x.shadowBlur=5;x.fill();x.shadowBlur=0;x.stroke();x.fillStyle='#fffaf0';
  if(num!=null){x.font='800 13px '+FN;x.textAlign='center';x.textBaseline='middle';x.fillText(num,0,.5)}else for(let i=0;i<n;i++){const y=-3.6*(n-1)/1+i*6.4-(n>1?-1:1.5);x.fillRect(-6,y-1.6,12,3.4)}x.restore()}
 export const FN='"Avenir Next","Segoe UI","Noto Sans",Roboto,"Helvetica Neue",Arial,sans-serif',FS='"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif';
@@ -45,15 +50,16 @@ export function pintar(x,W,H,cam,o){const m=o.m,z=cam.z,t=o.t,u=o.u;x.setTransfo
  for(const i of o.metas||[]){const g=m.R[i];x.save();x.clip(g.path);x.lineWidth=10*k;x.strokeStyle='#ffe07a';x.setLineDash([8*k,6*k]);x.stroke(g.path);x.restore()}
  for(const e of o.efectos||[])if(e.bajo)e.bajo(x,k);
  // rotulos e iconos
- for(const g of m.R){let y=g.y;const ej=talla(g),own=o.yo!=null&&(g.o==o.yo||g.ve);
+ const nombres=[];for(const g of m.R){let y=g.y;const ej=talla(g),own=o.yo!=null&&(g.o==o.yo||g.ve);
   if(g.mon&&(o.capa=='geo'||!lej)){x.save();x.translate(g.x+(o.capa=='geo'?0:26*k),y-(o.capa=='geo'?24:16)*k);x.scale(k,k);x.fillStyle='#5a4632';x.strokeStyle='#fffaf0';x.lineWidth=1.2;for(const[a,b,s]of[[-9,3,.8],[9,3,.75],[0,0,1.1]]){x.fillStyle='#5a4632';x.beginPath();x.moveTo(a-9*s,b+8);x.lineTo(a,b-8*s);x.lineTo(a+9*s,b+8);x.closePath();x.fill();x.stroke();x.fillStyle='#fff';x.beginPath();x.moveTo(a-3*s,b-2.6*s);x.lineTo(a,b-8*s);x.lineTo(a+3*s,b-2.6*s);x.fill()}x.restore()}
   if(g.port&&o.capa!='geo'||g.port&&!lej){const p=[g.port[0]+(g.x-g.port[0])*.1,g.port[1]+(g.y-g.port[1])*.1];x.fillStyle='#fffaf0';x.strokeStyle='#14323f';x.lineWidth=1.6*k;x.beginPath();x.arc(p[0],p[1],8.5*k,0,7);x.fill();x.stroke();trazo(x,'P',p[0],p[1]-.4*k,.62*k,'#14323f')}
-  if(o.capa=='eco'){x.fillStyle='#fffaf0';x.beginPath();x.arc(g.x,y-7*k,14*k,0,7);x.fill();trazo(x,g.t,g.x,y-7*k,.95*k,'#22333b');rot(x,g.pop,g.x,y+17*k,13*k,'800 $ '+FN,'#fffaf0','#22333bcc')}
-  else if(o.capa!='geo'&&ej>0)escudo(x,g.x,y,(o.capa=='mil'?1.15:.86)*k,g.o<0?'#6d6756':OSC[g.o],g.o,ej,own?tropa(g):null);
+  // una bandera por region en todos los mapas; debajo, las tropas y el nombre
+  const due=g.o>=0&&o.capa!='fondo';
+  if(o.capa=='eco'){const X=g.x+(due?12*k:0);x.fillStyle='#fffaf0';x.beginPath();x.arc(X,y-10*k,12*k,0,7);x.fill();trazo(x,g.t,X,y-10*k,.82*k,'#22333b');if(due)bandera(x,g.o,g.x-14*k,y-10*k,.95*k);rot(x,g.pop,g.x,y+9*k,12.5*k,'800 $ '+FN,'#fffaf0','rgba(34,51,59,.8)')}
+  else{const jun=m.R.length>24&&lej&&!own&&due&&ej&&o.capa!='geo',e=(due||ej)&&o.capa!='geo'?tropas(x,jun?{...g,x:g.x+13*k}:g,y+(jun?-8:2)*k,k*(o.capa=='mil'&&!jun?1.12:1),ej,own):0;if(due)bandera(x,g.o,g.x-(jun?(ej*5+4)*k:0),y-(e&&!jun?16:8)*k,(o.capa=='geo'?.85:1)*k)}
   if(g.u.bar&&g.port){const p=g.port,a=Math.atan2(p[1]-g.y,p[0]-g.x),X=p[0]+Math.cos(a)*24*k,Y=p[1]+Math.sin(a)*24*k;x.save();x.translate(X,Y);x.scale(k,k);x.fillStyle=OSC[g.o]||'#444';x.strokeStyle='#fffaf0';x.lineWidth=2;x.beginPath();x.moveTo(-12,0);x.lineTo(13,0);x.lineTo(8,7);x.lineTo(-9,7);x.closePath();x.stroke();x.fill();x.fillRect(-6,-5,8,5);x.fillRect(-1,-9,2,4);x.restore()}
-  if(o.capa=='geo'||!lej)rot(x,g.n,g.x,y+(o.capa=='geo'?0:o.capa=='eco'?32:22)*k,(lej?11.5:12.5)*k,'600 $ '+FN,'#17242b','#fffaf0c8')}
- if(o.capa=='pol'&&lej){for(let j=0;j<m.nj;j++){const rs=m.R.filter(g=>g.o==j);if(!rs.length)continue;let sx=0,sy=0;rs.forEach(g=>{sx+=g.x;sy+=g.y});sx/=rs.length;sy/=rs.length;const c=rs.sort((a,b)=>Math.hypot(a.x-sx,a.y-sy)-Math.hypot(b.x-sx,b.y-sy))[0];rot(x,m.PA[j].n.toUpperCase(),c.x,c.y+24*k,(m.nj>4?12.5:16)*k,'700 $ '+FS,'#fffaf0',OSC[j],.1)}
-  if(o.neus)for(const p of m.PA)if(p.neu){const g=m.R[p.regs.find(i=>m.R[i].o<0)];if(g)rot(x,p.n,g.x,g.y+(talla(g)?20*k:0),11.5*k,'italic $ '+FS,'#4b4638',0,.04)}}
+  {const e=o.capa!='geo'&&o.capa!='eco'&&ej,jun=m.R.length>24&&lej&&!own&&due&&ej;nombres.push(()=>rot(x,g.n,g.x,y+(o.capa=='eco'?22:due?(e&&!jun?own&&Object.keys(UNI).filter(q=>g.u[q]&&q!='bar'&&q!='sub').length>2?33:20:7):e?20:0)*k,(lej?10.5:12)*k,'700 $ '+FN,'#17242b','rgba(255,250,240,.82)'))}}
+ for(const f of nombres)f();
  for(const e of o.efectos||[])if(e.alto)e.alto(x,k);
  for(const q of o.ord||[])flecha(x,m.R[q.de],m.R[q.a],1,OSC[o.yo],6*k);
  x.restore()}
