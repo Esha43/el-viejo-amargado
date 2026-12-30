@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La llegada</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#050812;overflow:hidden;font-family:"Trebuchet MS","Gill Sans",sans-serif;color:#f3ead2}
+#c{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block}
+.capa{position:fixed;left:0;right:0;text-align:center;padding:0 5vw;pointer-events:none;transition:opacity .6s;opacity:0}
+.capa.on{opacity:1}
+#aviso{bottom:7vh;font-size:3vw;font-size:clamp(18px,3vw,46px);text-shadow:0 2px 14px #000,0 0 3px #000;text-wrap:balance}
+#fin{top:4vh}
+#fin h1{margin:0;font-size:5vw;font-size:clamp(26px,5vw,76px);line-height:1.05;color:#ffd166;text-shadow:0 3px 0 #7a2b12,0 6px 26px #000;letter-spacing:.01em}
+#fin p{margin:1.2vh auto 0;font-size:2vw;font-size:clamp(15px,2vw,30px);max-width:36ch;text-shadow:0 2px 10px #000;text-wrap:balance}
+#bal{bottom:9vh}
+#bal table{margin:auto;border-collapse:collapse;background:#0a1020d9;font-size:1.5vw;font-size:clamp(12px,1.5vw,22px);font-variant-numeric:tabular-nums}
+#bal td,#bal th{padding:.35em .9em;text-align:right;border-bottom:1px solid #ffffff22}#bal td:first-child,#bal th:first-child{text-align:left}
+#bal caption{padding:.3em;color:#ffd166}
+#ini{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;gap:3vh;align-items:center;justify-content:center;background:#050812b0;text-align:center;padding:5vw}
+#ini h1{margin:0;font-size:7vw;font-size:clamp(34px,7vw,100px);color:#ffd166}#ini p{margin:0;max-width:38ch;font-size:2vw;font-size:clamp(16px,2vw,28px)}
+button{font:inherit;font-size:1.8vw;font-size:clamp(16px,1.8vw,26px);padding:.7em 1.4em;border:0;border-radius:6px;background:#ffd166;color:#1b1408;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#bot{position:fixed;bottom:2vh;right:2vw;display:flex;gap:10px;opacity:0;pointer-events:none}#bot.on{opacity:1;pointer-events:auto}
+#bot button{font-size:1.2vw;font-size:clamp(13px,1.2vw,18px);padding:.6em 1em}#bot .s{background:#1c2742;color:#f3ead2}
+@media(orientation:landscape){#bal{left:3vw;right:auto;bottom:auto;top:40vh;padding:0}#bal table{font-size:1.25vw;font-size:clamp(11px,1.25vw,20px)}}
+[hidden]{display:none!important}
+</style></head><body>
+<canvas id="c" aria-label="Naves alienígenas destruyen el planeta y un alien baila"></canvas>
+<div id="aviso" class="capa" aria-live="polite"></div>
+<div id="fin" class="capa"><h1>¡Habéis perdido todos!</h1><p>La Tierra ha sido exterminada por una civilización alienígena.</p></div>
+<div id="bal" class="capa"><table id="tabla"></table></div>
+<div id="ini"><h1>La llegada</h1><p>Se han acabado las rondas y nadie ha cumplido su objetivo.</p><button id="go">Ver el final</button></div>
+<div id="bot" hidden><button id="otra">Repetir</button><button id="son" class="s">Quitar sonido</button></div>
+<script src="llegada.js?v=5c7b8048"></script></body></html>
