@@ -66,9 +66,9 @@ export const puenteAbierto=(S,l)=>!!l.puente&&!l.puente.obra&&!l.puente.cerrado;
 const cruza=(S,l,i)=>puenteAbierto(S,l)&&(l.puente.o==i||transito(S,l.puente.o,i));
 export const bloqueado=(S,i)=>!!S.bloq&&S.bloq.contra.includes(i);
 export const fuerzaMar=(S,i)=>mias(S,i).reduce((s,g)=>s+fz(g.u,'a',MARES),0);
-/** Adonde llega un ejercito: Map region -> {d, mar}. Hasta 3 regiones por terreno propio o autorizado; se detiene al entrar en ajeno. */
+/** Adonde llega un ejercito: Map region -> {d, mar}. Hasta 3 regiones por terreno propio o autorizado; se detiene al entrar en ajeno. Desde un puerto, tambien a cualquier otra region con puerto. */
 export function alcance(S,de,i){const R=S.m.R,d=new Map([[de,{d:0}]]),q=[de];
- for(const c of q){const w=d.get(c);if(w.d>=3||c!=de&&R[c].o!=i&&!(R[c].o>=0&&transito(S,i,R[c].o)))continue;const sale=[...R[c].v];for(const l of R[c].mar){const v=l.a==c?l.b:l.a;if(cruza(S,l,i))sale.push(v);else if(c==de&&R[c].port&&!bloqueado(S,i)&&!d.has(v)){d.set(v,{d:1,mar:true})}}
+ for(const c of q){const w=d.get(c);if(w.d>=3||c!=de&&R[c].o!=i&&!(R[c].o>=0&&transito(S,i,R[c].o)))continue;const sale=[...R[c].v];if(c==de&&R[c].port&&!bloqueado(S,i))for(const t of R)if(t.port&&!d.has(t.id))d.set(t.id,{d:1,mar:true});for(const l of R[c].mar){const v=l.a==c?l.b:l.a;if(cruza(S,l,i))sale.push(v);else if(c==de&&R[c].port&&!bloqueado(S,i)&&!d.has(v)){d.set(v,{d:1,mar:true})}}
   for(const v of sale)if(!d.has(v)||d.get(v).mar){d.set(v,{d:w.d+1});q.push(v)}}
  for(const [v,w] of d)if(w.mar)w.d=1;d.delete(de);return d}
 export const cupoMar=(S,g)=>((3+3*(g.u.bar||0))/(activa(S,'temporal')?2:1))|0;
@@ -100,7 +100,7 @@ export function porque(S,j,o){const R=S.m.R,g=R[o.t=='mov'?o.de:o.en],ent=n=>Num
  if(o.t=='rec')return!ent(o.n)?'Cantidad no válida':g.pop-o.n<4?'Quedaría muy poca población':null;
  if(o.t=='lic')return!ent(o.n)||quedan(S,j,g.id).inf<o.n?'No hay tanta infantería':null;
  if(o.t=='fab'){const a=ARM[o.u];if(!a||o.u=='inf'||!ARMAS[S.modo].includes(o.u)||!ent(o.n))return'Arma no válida';if(g.t!='I')return'Hace falta una región industrial';if(g.niv<a.niv&&!j.innov)return'Hace falta industria de nivel '+a.niv;if(MARES.includes(o.u)&&!g.port)return'Hace falta un puerto en esta región';return SINGENTE.includes(o.u)||g.pop-o.n>=4?null:'Quedaría muy poca población'}
- if(o.t=='mov'){const t=R[o.a];if(!t||t==g||!o.u)return'Destino no válido';const v=movible(S,o,i),q=quedan(S,j,g.id);let n=0;for(const k of TODAS){const x=o.u[k]||0;if(!Number.isInteger(x)||x<0||x>v.u[k]||x>q[k])return'Alguna unidad no puede llegar';n+=x}if(!n)return'Elige alguna unidad';if(t.o!=i&&!terr(o.u)&&!o.u.avi)return'Hacen falta tropas o aviones';if(v.mar&&carga(o.u)>cupoMar(S,g))return'No caben: por mar van '+cupoMar(S,g)+' cargas';return null}
+ if(o.t=='mov'){const t=R[o.a];if(!t||t==g||!o.u)return'Destino no válido';const v=movible(S,o,i),q=quedan(S,j,g.id);let n=0;for(const k of TODAS){const x=o.u[k]||0;if(!Number.isInteger(x)||x<0||x>v.u[k]||x>q[k])return'Alguna unidad no puede llegar';n+=x}if(!n)return'Elige alguna unidad';if(t.o!=i&&!terr(o.u)&&!o.u.avi)return'Hacen falta tropas o aviones';if(v.mar&&carga(o.u)>cupoMar(S,g))return'No caben: por mar van '+cupoMar(S,g)+' cargas. Quita tropas o trae barcos';return null}
  if(o.t=='con'){if(o.q=='puerto')return g.port||!g.sitio?'Aquí no cabe un puerto':null;if(o.q=='industria')return g.t!='I'||g.niv>=3?'No se puede mejorar':null;const l=S.m.L[o.l];if(S.modo=='s'||!l||!l.est||l.a!=g.id&&l.b!=g.id)return'Aquí no hay estrecho';const w=R[l.a==g.id?l.b:l.a];
   if(o.q=='puente')return l.puente?'Ya hay un puente':w.o==i||w.o<0||transito(S,i,w.o)?null:'Necesitas un tratado de tránsito con '+S.J[w.o].n;if(o.q=='reparar')return l.puente&&l.puente.cerrado?null:'No está cerrado'}
  if(o.t=='ope'){if(o.q=='sabotaje'){const l=S.m.L[o.l];if(S.modo=='s'||!l||!l.puente||l.puente.cerrado||l.puente.prot>=S.ronda)return'Ese puente no se puede sabotear';return j.agente||[l.a,l.b].some(x=>x==g.id||R[x].vec.includes(g.id))?null:'Está demasiado lejos'}
