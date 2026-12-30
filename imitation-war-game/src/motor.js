@@ -6,6 +6,9 @@ export const ARMAS={s:['inf','tan','bar','avi'],m:['inf','art','tan','dro','bar'
 export const RN={A:'alimentos',M:'materias primas',E:'energía',I:'industria'};
 export const MOD={s:{R:12,k:3,t:90,n:'Sencillo',ini:3,cada:3,priv:0},m:{R:16,k:4,t:150,n:'Medio',ini:4,cada:2,priv:4},x:{R:22,k:5,t:240,n:'Máximo',ini:5,cada:2,priv:3}};
 export const FAMS={conquista:'Conquista',mercado:'Mercado',rutas:'Rutas',industria:'Industria',riqueza:'Riqueza',militar:'Poder militar'};
+export const DIF={f:{n:'Fácil',d:'Los rivales tienen menos oro y una orden menos.'},n:{n:'Normal',d:'Los rivales juegan con tus mismas reglas.'},d:{n:'Difícil',d:'Los rivales tienen más oro y una orden más.'}};
+// oro por ronda de los rivales del modo de un jugador, segun la dificultad
+export const EXTRA={f:-4,d:6};
 export const META={conquista:{s:7,m:10,x:10},riqueza:{s:90,m:160,x:130},industria:{s:17,m:20,x:17},rutas:{s:2,m:2,x:3},militar:{s:2,m:5,x:2},mercado:{s:3,m:5,x:3},neutral:{s:8,m:10,x:8}};
 const CUOTA={s:[0,0,.5,.55,.4,.35,.3],m:[0,0,.5,.55,.4,.3,.25],x:[0,0,0,.4,.3,.25,.2]};
 export const TRA={noag:{n:'Pacto de no agresión',f:10,d:'Nadie ataca, bloquea ni sabotea al otro.'},com:{n:'Tratado comercial',f:10,d:'Una entrega fija cada ronda.'},tra:{n:'Acuerdo de tránsito',f:10,d:'Tropas y mercancías pueden cruzar.'},ali:{n:'Alianza',f:20,d:'No agresión, tránsito y defensa común.'}};
@@ -32,7 +35,7 @@ export function crearPartida(m,jug,sem){const modo=m.modo,S={v:1,m,modo,nj:m.nj,
   g.sort((a,b)=>b.mon-a.mon);t.sort((a,b)=>'MEIA'.indexOf(a)-'MEIA'.indexOf(b));g.forEach((x,j)=>{x.o=i;x.t=t[j];x.pop=(p|0)+(azar(S)<p%1?1:0)});
   g.find(x=>x.t=='I').u.inf+=2;const f=g.find(x=>x.t!='I'&&x.v.some(v=>m.R[v].o!=i))||g[0];f.u.inf+=2}
  const tip=modo=='s'?'AMI':'AMEI',lib=mezcla(S,m.R.filter(g=>g.o<0));lib.forEach((g,i)=>g.t=tip[i%tip.length]);S.tes=20*lib.length;
- S.J=jug.map((q,i)=>({i,n:m.PA[i].n,nombre:q.nombre||'',ia:!!q.ia,oro:20,st:{A:5,M:5,E:modo=='s'?0:5},sm:0,cm:0,causa:{},matados:0,ham:0,bat:0,imp:1,av:0,conf:false,ord:[],merc:{A:0,M:0,E:0},manu:true,ayuda:false,falta:0,cartas:[],pausa:true,vivo:true,rescate:true,inf:[],obj:null,alt:null,opc:null,innov:false,agente:false,golpe:false,rev:false}));
+ S.J=jug.map((q,i)=>({i,n:m.PA[i].n,nombre:q.nombre||'',ia:!!q.ia,niv:q.niv||'n',oro:20,st:{A:5,M:5,E:modo=='s'?0:5},sm:0,cm:0,causa:{},matados:0,ham:0,bat:0,imp:1,av:0,conf:false,ord:[],merc:{A:0,M:0,E:0},manu:true,ayuda:false,falta:0,cartas:[],pausa:true,vivo:true,rescate:true,inf:[],obj:null,alt:null,opc:null,innov:false,agente:false,golpe:false,rev:false}));
  for(const j of S.J){const L=mezcla(S,Object.keys(FAMS)).map(f=>crearObj(S,j,f)).filter(Boolean);for(const o of L)medir(S,j,o,true);j.opc=modo=='x'?[[L[0],L[1]],[L[2],L[3]||L[1]]]:[[L[0]],[L[1]]];if(j.ia)elegir(S,j.i,azar(S)*2|0)}
  return S}
 function crearObj(S,j,f){const R=S.m.R,g=mias(S,j.i),d=distancias(S,g.map(x=>x.id)),x=S.modo;
@@ -53,7 +56,7 @@ export function coste(S,o,j){if(o.t=='rec')return{oro:3*o.n};if(o.t=='fab')retur
 const peajeNeutral=(S,o)=>{const l=S.m.L[o.l];return l&&(S.m.R[l.a].o<0||S.m.R[l.b].o<0)};
 export const reservado=(S,i)=>S.priv.reduce((s,p)=>s+(p.de==i&&(p.est=='pend'||p.est=='si')?p.n*p.p:0),0);
 export function libre(S,j,ord=j.ord,merc=j.merc){const c=cuenta(S,j.i),f={oro:j.oro,M:j.st.M,E:j.st.E,A:j.st.A,I:c.I,gente:c.tope-c.sold};let ag=j.agente;for(const o of ord){const k=coste(S,o,{agente:ag});if(o.t=='ope'&&o.q=='sabotaje')ag=false;for(const q in k)f[q]-=k[q];if(o.t=='rec'||o.t=='fab'&&!SINGENTE.includes(o.u))f.gente-=o.n;if(o.t=='lic')f.gente+=o.n}for(const q in merc){const n=merc[q];if(n>0)f.oro-=n*S.pre[q];else f[q]+=n}return f}
-export const ordenes=(S,j)=>Math.max(1,S.k+(j.ayuda?1:0)-(j.golpe?1:0));
+export const ordenes=(S,j)=>Math.max(1,S.k+(j.niv=='d'?1:0)+(j.ayuda?1:0)-(j.golpe?1:0));
 export const vigente=(S,a,b,T)=>S.trat.some(t=>t.est=='si'&&T.includes(t.t)&&(t.a==a&&t.b==b||t.a==b&&t.b==a));
 export const enPaz=(S,a,b)=>vigente(S,a,b,['noag','ali']),transito=(S,a,b)=>vigente(S,a,b,['tra','ali']);
 export const puenteAbierto=(S,l)=>!!l.puente&&!l.puente.obra&&!l.puente.cerrado;
@@ -136,7 +139,7 @@ export function empezarRonda(S){const nov=[],c=MOD[S.modo];S.fase='plan';S.priv=
  if(c.priv&&S.ronda%c.priv==0){for(const j of S.J)if(j.vivo&&j.cartas.length<2)j.cartas.push(uno(S,Object.keys(PRIVADAS)));nov.push(['Cada país recibe una carta privada',-1])}
  for(const j of S.J)j.ayuda=false;const v=S.J.filter(j=>j.vivo),mx=Math.max(...v.map(j=>j.av)),mn=Math.min(...v.map(j=>j.av));if(S.ronda>2&&mx-mn>=.15)for(const j of v)if(j.av==mn){j.ayuda=true;j.oro+=8;nov.push([`${j.n} va muy por detrás y recibe 8 lingotes y una orden más`,j.i])}
  if(S.ronda==Math.ceil(S.R/2)+(S.R/2%1?0:1))nov.push(['Se ha detectado una señal de origen desconocido',-1]);if(S.ronda==S.R-2)nov.push(['Objetos no identificados se acercan al planeta: quedan 3 rondas',-1]);if(S.ronda==S.R)nov.push(['Última ronda. Basta con llegar al 70 % del objetivo',-1]);else if(S.ronda>S.R-3&&S.ronda!=S.R-2)nov.push(['Última oportunidad: basta con llegar al 80 % del objetivo',-1]);
- for(const j of S.J){j.conf=false;j.ord=[];j.merc={A:0,M:0,E:0};j.inf=[]}for(const j of S.J)if(j.vivo&&(j.ia||j.falta>=3)){ia(S,j,!j.ia);if(j.ia)j.conf=true}
+ for(const j of S.J)if(j.ia&&S.ronda>1)j.oro=Math.max(0,j.oro+(EXTRA[j.niv]||0));for(const j of S.J){j.conf=false;j.ord=[];j.merc={A:0,M:0,E:0};j.inf=[]}for(const j of S.J)if(j.vivo&&(j.ia||j.falta>=3)){ia(S,j,!j.ia);if(j.ia)j.conf=true}
  return nov}
 /** Capacidad para llevar mercancias entre dos paises. */
 export function ruta(S,a,b){const R=S.m.R,x=mias(S,a),y=new Set(mias(S,b).map(g=>g.id));if(!x.length||!y.size)return 0;const v=new Set(x.map(g=>g.id)),q=[...v];for(const c of q){if(y.has(c))return 10;for(const n of R[c].v.concat(S.m.L.filter(l=>puenteAbierto(S,l)&&(l.a==c||l.b==c)).map(l=>l.a==c?l.b:l.a)))if(!v.has(n)&&(R[n].o==a||R[n].o==b||R[n].o<0||transito(S,a,R[n].o)||transito(S,b,R[n].o))){v.add(n);q.push(n)}}
@@ -259,15 +262,15 @@ export function recuperar(d,m){d.G.forEach((g,i)=>Object.assign(m.R[i],g));d.P.f
 // ---------- paises automaticos
 function iaVende(S,j,p){const c=cuenta(S,j.i),sobra=j.st[p.r]+(p.r=='A'?c.A-c.come:0);return sobra>=p.n+(p.r=='A'?1:3)&&p.p>=S.pre[p.r]&&S.J[p.de].av<.75}
 function valor(S,j,g){let v=1;for(const o of j.obj||[]){if(o.f=='conquista')v+=g.id==o.reg?3:.8;if(o.f=='mercado'&&g.t==o.r)v+=3;if(o.f=='rutas'&&o.L.includes(g.id))v+=4;if(o.f=='industria'&&g.t=='I')v+=3;if(o.f=='militar'&&g.o>=0)v+=2.5;if(o.f=='riqueza')v+=.3}if(g.o>=0){if(S.J[g.o].av>=.7)v*=2.2;if(enPaz(S,j.i,g.o))v=0}return v}
-export function ia(S,j,quieto){const R=S.m.R,g=mias(S,j.i),i=j.i,mete=o=>{if(j.ord.length>=ordenes(S,j)||porque(S,j,o))return false;const f=libre(S,j,[...j.ord,o]);if(f.oro<0||f.M<0||f.E<0||f.I<0||f.gente<0&&(o.t=='rec'||o.t=='fab'))return false;j.ord.push(o);return true};
+export function ia(S,j,quieto){const R=S.m.R,g=mias(S,j.i),i=j.i,F_=j.niv=='f',D_=j.niv=='d',tope=Math.max(1,ordenes(S,j)-(F_?1:0)),mete=o=>{if(j.ord.length>=tope||porque(S,j,o))return false;const f=libre(S,j,[...j.ord,o]);if(f.oro<0||f.M<0||f.E<0||f.I<0||f.gente<0&&(o.t=='rec'||o.t=='fab'))return false;j.ord.push(o);return true};
  j.ord=[];j.merc={A:0,M:0,E:0};if(!g.length)return;const c=cuenta(S,i),fam=(j.obj||[]).map(o=>o.f),ahorra=fam.includes('riqueza');
  const f0=c.come+1-c.A-j.st.A;if(f0>0)j.merc.A=Math.min(f0,j.oro/S.pre.A|0);else if(f0<-4)j.merc.A=-Math.min(-f0-3,j.st.A);
  if(!quieto){for(let k=j.cartas.length-1;k>=0;k--){const c=j.cartas[k];if(PRIVADAS[c].reg)jugarCarta(S,i,k,uno(S,g).id);else jugarCarta(S,i,k)}if(puedeCambiar(S,j)&&avance(S,j,[j.alt])>j.av+.1)cambiar(S,i);
   if(fam.includes('industria')){const x=g.filter(x=>x.t=='I'&&x.niv<3)[0];if(x)mete({t:'con',q:'industria',en:x.id})}
   // ataques
-  const al=new Map(g.map(x=>[x.id,terr(x.u)?alcance(S,x.id,i):new Map]));const ob=R.filter(x=>x.o!=i).map(x=>[x,valor(S,j,x)]).filter(x=>x[1]>0).map(([x,v])=>[x,v/(defensa(S,x)+3)*(.8+.4*azar(S))]).sort((a,b)=>b[1]-a[1]);let n=0;
-  for(const [t] of ob){if(n>(S.modo=='x'?1:0)||j.ord.length>=ordenes(S,j)-1)break;const D=(defensa(S,t)+(t.o>=0?2:0))*1.1,pl=[];let F=0;for(const x of g.filter(x=>al.get(x.id).has(t.id)).sort((a,b)=>FA(b.u)-FA(a.u))){const q=quedan(S,j,x.id),v=movible(S,{de:x.id,a:t.id},i),u={};let cap=v.mar?cupoMar(S,x):99;const deja=x.vec.some(k=>R[k].o>=0&&R[k].o!=i)?1:0;for(const k of['tan','art','dro','inf']){let m=Math.min(q[k],v.u[k],cap/ARM[k].carga|0);if(k=='inf')m=Math.max(0,m-deja);u[k]=m;cap-=m*ARM[k].carga}if(!u.inf&&!u.tan)continue;if(v.u.avi)u.avi=Math.min(q.avi,v.u.avi);pl.push({t:'mov',de:x.id,a:t.id,u});F+=ataque(S,{de:x.id,u});if(F>D)break}
-   if(F>D&&pl.length<=ordenes(S,j)-j.ord.length){pl.forEach(mete);n++}}
+  const al=new Map(g.map(x=>[x.id,terr(x.u)?alcance(S,x.id,i):new Map]));const ob=R.filter(x=>x.o!=i).map(x=>[x,valor(S,j,x)]).filter(x=>x[1]>0).map(([x,v])=>[x,v/(defensa(S,x)+3)*(F_?.2+1.4*azar(S):.8+.4*azar(S))]).sort((a,b)=>b[1]-a[1]);let n=0;
+  for(const [t] of ob){if(n>(F_?0:(S.modo=='x'?1:0)+(D_?1:0))||j.ord.length>=tope-1)break;const D=(defensa(S,t)+(t.o>=0?2:0))*(F_?1.5:1.1),pl=[];let F=0;for(const x of g.filter(x=>al.get(x.id).has(t.id)).sort((a,b)=>FA(b.u)-FA(a.u))){const q=quedan(S,j,x.id),v=movible(S,{de:x.id,a:t.id},i),u={};let cap=v.mar?cupoMar(S,x):99;const deja=x.vec.some(k=>R[k].o>=0&&R[k].o!=i)?1:0;for(const k of['tan','art','dro','inf']){let m=Math.min(q[k],v.u[k],cap/ARM[k].carga|0);if(k=='inf')m=Math.max(0,m-deja);u[k]=m;cap-=m*ARM[k].carga}if(!u.inf&&!u.tan)continue;if(v.u.avi)u.avi=Math.min(q.avi,v.u.avi);pl.push({t:'mov',de:x.id,a:t.id,u});F+=ataque(S,{de:x.id,u});if(F>D)break}
+   if(F>D&&pl.length<=tope-j.ord.length){pl.forEach(mete);n++}}
   // armas y soldados
   const guarda=ahorra?Math.max(0,j.oro-12):0,I=g.filter(x=>x.t=='I'),hu=()=>libre(S,j).gente,oro=()=>libre(S,j).oro-guarda;
   const pue=S.modo!='s'&&oro()>24&&!S.m.L.some(l=>l.puente&&l.puente.o==i)&&S.m.L.findIndex(l=>l.est&&!l.puente&&(R[l.a].o==i||R[l.b].o==i)&&[R[l.a].o,R[l.b].o].every(o=>o==i||o<0));if(pue!==false&&pue>=0){const l=S.m.L[pue];mete({t:'con',q:'puente',en:R[l.a].o==i?l.a:l.b,l:pue})}
