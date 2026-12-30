@@ -5,7 +5,7 @@ export const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 export const svg=(k,c)=>`<svg class="ic" viewBox="-11 -11 22 22" aria-hidden="true"><path d="${ICO[k]}" fill="${'EI'.includes(k)?c||'currentColor':'none'}" stroke="${c||'currentColor'}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export const muertos=n=>n>=10?(n/10).toFixed(1).replace('.',',')+' M':n?n*100+'.000':'0',mmss=s=>{s=Math.max(0,Math.ceil(s));return(s/60|0)+':'+('0'+s%60).slice(-2)},pl=(n,a,b)=>n+' '+(n==1?a:b),may=t=>t[0].toUpperCase()+t.slice(1);
 export const arma=(k,n)=>{const t=ARM[k].n.toLowerCase();return n==1?({aviones:'avión'}[t]||t.replace(/s$/,'')):t};
-export const lista=u=>Object.keys(ARM).filter(k=>u[k]).map(k=>u[k]+' '+arma(k,u[k])).join(', ');
+export const lista=u=>Object.keys(ARM).filter(k=>u[k]).map(k=>u[k]+(k=='inf'||k=='art'?' de ':' ')+arma(k,u[k])).join(', ');
 export const cst=c=>[c.oro?c.oro+' oro':'',c.M?pl(c.M,'materia','materias'):'',c.E?c.E+' energía':'',c.I?c.I+' industria':''].filter(Boolean).join(', ')||'Sin coste';
 export function nomO(S,o){const R=S.m.R,g=R[o.en];return{rec:()=>['Reclutar '+o.n+' de infantería',g.n],lic:()=>['Licenciar '+o.n+' de infantería',g.n],fab:()=>['Fabricar '+o.n+' '+arma(o.u,o.n),g.n],mov:()=>[(R[o.a].o==R[o.de].o?'Mover a ':'Atacar ')+R[o.a].n,lista(o.u)+' desde '+R[o.de].n],con:()=>[{puerto:'Construir puerto',industria:'Mejorar industria',puente:'Construir puente',reparar:'Reparar puente'}[o.q],g.n],
  ope:()=>o.q=='misil'?['Misil contra '+R[o.a].n,'Desde '+g.n]:o.q=='naval'?['Atacar la flota de '+S.J[o.a].n,'Desde '+g.n]:o.q=='bloqueo'?['Bloqueo naval',o.contra.length?'Contra '+o.contra.map(i=>S.J[i].n).join(', '):'Solo la Gran Ruta']:['Sabotear un puente','Desde '+g.n]}[o.t]()}
@@ -27,5 +27,3 @@ export function crearMapa(c,op){const v={c,cam:null,W:0,H:0,ir:null,sucio:true},
  c.addEventListener('wheel',e=>{e.preventDefault();v.zoom(Math.exp(-e.deltaY*.0016),...xy(e))},{passive:false});
  c.onkeydown=e=>{const q=v.cam;if(!q)return;const s=60/q.z,K={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];if(K&&op.flechas){q.x+=K[0];q.y+=K[1];v.lim();v.sucio=true;e.preventDefault()}if(e.key=='+'||e.key=='-')v.zoom(e.key=='+'?1.3:.77);if(e.key=='Enter'&&op.flechas&&op.mundo())op.toca(pick(q.x,q.y))};
  v.toca=op.toca;return v}
-/** Mensajes propios de la pantalla, sin ventanas del navegador. */
-let au=null;export function pitido(f,dur=.16,vol=.12,tipo='triangle',cuando=0){try{au=au||new(window.AudioContext||window.webkitAudioContext)();if(au.state=='suspended')au.resume();const o=au.createOscillator(),g=au.createGain(),t=au.currentTime+cuando;o.type=tipo;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(au.destination);o.start(t);o.stop(t+dur)}catch(e){}}

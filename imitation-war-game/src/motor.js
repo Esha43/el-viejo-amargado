@@ -31,7 +31,7 @@ export const distancia=(S,a,b)=>{const d=distancias(S,[a])[b];return d==null?99:
 export function crearPartida(m,jug,sem){const modo=m.modo,S={v:1,m,modo,nj:m.nj,sem:sem||m.sem,ronda:1,R:MOD[modo].R,k:MOD[modo].k,fase:'objetivo',pre:{A:3,M:3,E:3,F:7},pas:{},bloq:null,calma:0,priv:[],trat:[],nid:1,mund:null,gana:null,hist:[]};
  for(let i=0;i<9;i++)azar(S);
  const comp={AAI:12,AIM:9,AEEI:13.3,AIMM:10.35,AAEI:9.8,AAIM:8.7,AAEEI:10.9,AAIMM:9.8};
- for(const g of m.R)Object.assign(g,{o:-1,u:cero(),niv:2,nue:null,pop:8+(azar(S)*5|0),occ:-9,sin:0,ext:null,apoyo:0,para:0,lucha:0});
+ for(const g of m.R)Object.assign(g,{o:-1,u:cero(),niv:2,nue:null,pop:8+(azar(S)*5|0),occ:-9,sin:0,ext:null,apoyo:0,para:0,lucha:0,des:0});
  for(let i=0;i<m.nj;i++){const g=m.PA[i].regs.map(x=>m.R[x]),y=azar(S)<.5?'M':'E',t=modo=='s'?['A','I',azar(S)<.5?'M':'A']:modo=='m'?['A','I',y,azar(S)<.5?y:'A']:['A','I','A',y,y],p=comp[[...t].sort().join('')];
   g.sort((a,b)=>b.mon-a.mon);t.sort((a,b)=>'MEIA'.indexOf(a)-'MEIA'.indexOf(b));g.forEach((x,j)=>{x.o=i;x.t=t[j];x.pop=(p|0)+(azar(S)<p%1?1:0)});
   g.find(x=>x.t=='I').u.inf+=2;const f=g.find(x=>x.t!='I'&&x.v.some(v=>m.R[v].o!=i))||g[0];f.u.inf+=2}
@@ -78,11 +78,19 @@ export function movible(S,o,i){const g=S.m.R[o.de],t=S.m.R[o.a],u=cero(),al=alca
  if(propio&&g.port&&t.port){u.bar=g.u.bar;u.sub=g.u.sub}return{u,mar:!!(al&&al.mar)}}
 /** Regiones a las que se puede mandar algo desde una. */
 export function destinos(S,j,de){const q=quedan(S,j,de),R=S.m.R;return new Set(R.filter(t=>{if(t.id==de)return false;const u=movible(S,{de,a:t.id},j.i).u;return TODAS.some(k=>u[k]>0&&q[k]>0&&(t.o==j.i||TIERRA.includes(k)||k=='avi'))}).map(t=>t.id))}
-export const milicia=(S,g)=>(g.o<0?META.neutral[S.modo]:4)+(g.apoyo>=S.ronda?2:0);
+export const milicia=(S,g)=>(g.o<0?META.neutral[S.modo]-(g.des||0):4)+(g.apoyo>=S.ronda?2:0);
+/** Un ataque fallido cansa a la milicia neutral: la mitad de la fuerza atacante, y como mucho la mitad de la milicia. Recupera 2 por ronda. */
+const cansa=(S,g,f)=>Math.min(META.neutral[S.modo]/2|0,(g.des||0)+(f/2|0));
 const aliadas=(S,g)=>g.o<0?0:g.v.reduce((s,v)=>{const x=S.m.R[v];return s+(x.o>=0&&x.o!=g.o&&vigente(S,x.o,g.o,['ali'])?FD(x.u)*fuerzaE(S,x)*.5:0)},0);
 const fuerzaE=(S,g)=>g.sin>0||g.o>=0&&S.J[g.o].imp<1?.5:1;
 export function defensa(S,g,art){return(FD(g.u)*fuerzaE(S,g)+(g.u.avi||0)*ARM.avi.d+aliadas(S,g)+milicia(S,g))*(g.mon&&!art?1.25:1)}
 export const ataque=(S,o)=>(FA(o.u)*fuerzaE(S,S.m.R[o.de]))+(o.u.avi||0)*ARM.avi.a;
+/** Parte de guerra: que puede pasar en un ataque, contando solo lo que sabe quien ataca. ver: gana | pierde | duda. */
+export function parte(S,j,o){const R=S.m.R,g=R[o.a],V=j.ord.filter(q=>q.t=='mov'&&q.a==o.a&&q!=o).concat(o),art=V.some(q=>q.u.art),a=V.reduce((s,q)=>s+ataque(S,q),0),ne=g.o<0,ve=ne||!!g.ve,mis=4*j.ord.filter(q=>q.t=='ope'&&q.q=='misil'&&q.a==o.a).length,mon=g.mon&&!art?1.25:1,mil=milicia(S,g),n=[[0,0],[1,3],[4,7],[8,Infinity]][ve?0:g.tam||0];
+ const d0=Math.max(0,ve?defensa(S,g,art)-mis:(n[0]*2+mil)*mon-mis),d1=Math.max(0,ve?d0:(n[1]*3+mil)*mon-mis),ver=a>d1?'gana':a<=d0?'pierde':'duda';
+ const tras=f=>{const baja=cero(),queda=cero();for(const v of V){const u={...cero(),...v.u};bajas(u,'a',FA(u)*f);for(const k of TIERRA){baja[k]+=(v.u[k]||0)-u[k];queda[k]+=u[k]}}return{baja,queda}};
+ const si=tras(a>0?Math.min(.75,.5*Math.min(a,d1)/a):0),no=tras(.5),x={...g.u};if(ve&&!ne)bajas(x,'d',FD(g.u)*Math.min(.75,.5*a/Math.max(1,d0)));const t=ve&&!ne?TIERRA.reduce((s,k)=>(s[k]=g.u[k]-x[k],s),cero()):null;
+ return{ne,ve,a:Math.round(a),d0:Math.round(d0),d1:Math.round(d1),mil,mis,mon:mon>1,art:!!(art&&g.mon),n,ver,falta:ver=='gana'?0:Math.max(1,Math.floor((d1<Infinity?d1:d0)-a)+1),si,no,ocupa:!!(si.queda.inf||si.queda.tan),suyas:t,mil2:ne?META.neutral[S.modo]-cansa(S,g,a):mil,media:V.some(v=>fuerzaE(S,R[v.de])<1),avi:V.some(v=>v.u.avi),otros:V.length-1}}
 /** Unidades que se pueden mandar todavia, descontando lo ya ordenado. */
 export function quedan(S,j,de,menos=-1){const u={...S.m.R[de].u};j.ord.forEach((o,n)=>{if(n!=menos&&(o.t=='mov'&&o.de==de))for(const k in o.u)u[k]-=o.u[k];if(n!=menos&&o.t=='lic'&&o.en==de)u.inf-=o.n;if(n!=menos&&o.t=='ope'&&o.q=='misil'&&o.en==de)u.mis--});return u}
 /** null si la orden vale; si no, el motivo. */
@@ -202,7 +210,7 @@ export const FASES={
    for(let i=0;i<B.length;i++)for(let k=i+1;k<B.length;k++)if(B[i]&&B[k]&&vigente(S,B[i].o,B[k].o,['ali'])){B[i].f+=B[k].f;B[i].con.push(B[k].o);B[i].v.push(...B[k].v);B.splice(k--,1)}
    B.sort((x,y)=>y.f-x.f);const w=B[0],art=L.some(v=>v.u.art),D=Math.max(0,defensa(S,g,art)-4*(mis[a]||0)),emp=B[1]&&B[1].f==w.f,gana=!emp&&w.f>D,riv=D+B.slice(1).reduce((s,b)=>s+b.f,0),tot=B.reduce((s,b)=>s+b.f,0);
    S.bat.push({a:+a,o:w.o,antes:due,gana,f:Math.round(w.f),d:Math.round(D),q:L.map(v=>v.o)});ev.push([gana?`${S.J[w.o].n} toma ${g.n}`+(due>=0?' a '+S.J[due].n:''):emp?`Empate en ${g.n}: todos se retiran`:`${g.n} resiste a ${B.map(b=>S.J[b.o].n).join(' y ')}`,gana?w.o:due]);
-   fin.push(()=>{g.lucha=S.ronda;if(g.pop>3){g.pop--;const c=S.J[due>=0?due:w.o];c.cm++;c.causa.combates=(c.causa.combates||0)+1;if(due>=0)S.J[w.o].matados++}
+   fin.push(()=>{g.lucha=S.ronda;if(gana)g.des=0;else if(due<0){const m=milicia(S,g);g.des=cansa(S,g,tot);if(milicia(S,g)<m)B.forEach(b=>S.J[b.o].inf.push(`La milicia de ${g.n} queda debilitada: baja de ${m} a ${milicia(S,g)}.`))}if(g.pop>3){g.pop--;const c=S.J[due>=0?due:w.o];c.cm++;c.causa.combates=(c.causa.combates||0)+1;if(due>=0)S.J[w.o].matados++}
     const av=v=>{let p=0;const r=.5*D/Math.max(1,w.f+D);for(let i=0;i<v.u.avi;i++)if(azar(S)<r)p++;v.u.avi-=p;S.J[v.o].sm+=p;const c=R[v.de].o==v.o?R[v.de]:mias(S,v.o)[0];if(c)c.u.avi+=v.u.avi;v.u.avi=0};L.forEach(av);
     for(const b of B.slice(1))b.v.forEach(v=>vuelve(v,1));
     if(gana){const p=Math.min(.75,.5*riv/w.f);let n=0;w.v.forEach(v=>n+=bajas(v.u,'a',FA(v.u)*p));w.v.forEach(()=>0);S.J[w.o].sm+=n;if(due>=0)S.J[due].matados+=n;
@@ -213,7 +221,7 @@ export const FASES={
     else{if(!emp)w.v.forEach(v=>vuelve(v,1));else w.v.forEach(v=>vuelve(v,1));if(due>=0){const q=S.J[due],n=bajas(g.u,'d',FD(g.u)*Math.min(.75,.5*tot/Math.max(1,D)));q.sm+=n;S.J[w.o].matados+=n;q.bat++;q.inf.push(`${g.n} resiste el ataque de ${B.map(b=>S.J[b.o].n).join(' y ')}.`)}B.forEach(b=>S.J[b.o].inf.push(`Tu ataque a ${g.n} fracasa: ${Math.round(b.f)} contra ${Math.round(D)}.`))}})}
   if(!ev.length)ev.push(['Ningún ejército cruza una frontera',-1]);return{ev,aplicar(){fin.forEach(f=>f());fin.length=0}}},
  balance(S){const ev=[],R=S.m.R;for(const g of R)if(g.nue){for(const k of TODAS)g.u[k]+=g.nue[k];g.nue=null}
-  for(const g of R)if(g.o<0)S.tes+=g.pop/5|0;
+  for(const g of R)if(g.o<0){S.tes+=g.pop/5|0;if(g.des&&g.lucha!=S.ronda)g.des=Math.max(0,g.des-2)}
   for(const j of S.J){const g=mias(S,j.i);if(!g.length){if(j.vivo){const n=j.rescate&&R.filter(x=>x.o<0);j.rescate=false;if(n&&n.length){const x=uno(S,n);x.o=j.i;x.u=cero();x.u.inf=2;x.occ=S.ronda;ev.push([`${j.n} se refugia en ${x.n}`,j.i]);j.inf.push(`Has perdido todo, pero tu gobierno se refugia en ${x.n}.`)}else{j.vivo=false;ev.push([`${j.n} desaparece del mapa`,j.i])}}continue}
    abastecer(S,j);const c=cuenta(S,j.i);j.oro+=c.imp;j.imp=j.oro>=c.man?1:.5;j.oro=Math.max(0,j.oro-c.man);if(j.imp<1)j.inf.push('No puedes pagar al ejército: luchará a la mitad de fuerza.');
    j.st.A+=c.A;j.st.M+=c.M;j.st.E+=c.E;const f=Math.max(0,c.come-j.st.A);j.ham=Math.round(100*f/Math.max(1,c.come));j.st.A=Math.max(0,j.st.A-c.come);
@@ -251,12 +259,12 @@ export function vista(S,i){const j=S.J[i],R=S.m.R,mio=mias(S,i),ve=new Set;for(c
  return{v:1,modo:S.modo,nj:S.nj,ronda:S.ronda,R:S.R,k:S.k,fase:S.fase,pre:S.pre,pas:S.pas,bloq:S.bloq,calma:S.calma,mund:S.mund,gana:S.gana,J,
   priv:S.priv.filter(p=>p.de==i||p.a==i).map(p=>p.de==i?{...p,est:p.est=='si'||p.est=='no'?'pend':p.est,ia:null}:p),
   trat:S.trat.filter(t=>t.a==i||t.b==i||t.pub&&t.est=='si').map(t=>t.a==i&&t.est=='pend'?{...t,acepta:null}:t.rompe!=null&&t.rompe!=i?{...t,rompe:null}:t),
-  G:R.map(g=>{const x=[g.o,g.pop,g.niv,g.port?1:0,g.rebel?1:0];if(g.o==i)x.push({u:g.u,nue:g.nue,sin:g.sin,ext:g.ext,apoyo:g.apoyo});else x.push(ve.has(g.id)&&g.o>=0?{u:{...g.u,sub:0},ve:1}:{tam:talla(terr(g.u)),bar:g.u.bar?1:0});return x}),
+  G:R.map(g=>{const x=[g.o,g.pop,g.niv,g.port?1:0,g.rebel?1:0];if(g.o==i)x.push({u:g.u,nue:g.nue,sin:g.sin,ext:g.ext,apoyo:g.apoyo});else x.push(ve.has(g.id)&&g.o>=0?{u:{...g.u,sub:0},ve:1}:{tam:talla(terr(g.u)),bar:g.u.bar?1:0,...(g.o<0&&g.des?{des:g.des}:{})});return x}),
   P:S.m.L.map(l=>l.puente),T:S.ronda==1&&S.fase=='objetivo'?R.map(g=>g.t).join(''):R.map(g=>g.t).join('')}}
 /** El movil reconstruye un estado con lo que le han contado. */
-export function deVista(V,m){V.m=m;V.G.forEach((x,i)=>{const g=m.R[i],d=x[5];g.o=x[0];g.pop=x[1];g.niv=x[2];g.port=x[3]?g.port||g.sitio:g.port&&!x[3]?null:g.port;g.rebel=!!x[4];g.t=V.T[i];g.para=0;g.lucha=0;g.u=Object.assign(cero(),d.u||{bar:d.bar||0});g.tam=d.tam;g.ve=d.ve;g.nue=d.nue||null;g.sin=d.sin||0;g.ext=d.ext||null;g.apoyo=d.apoyo||0});V.P.forEach((p,i)=>m.L[i].puente=p);return V}
+export function deVista(V,m){V.m=m;V.G.forEach((x,i)=>{const g=m.R[i],d=x[5];g.o=x[0];g.pop=x[1];g.niv=x[2];g.port=x[3]?g.port||g.sitio:g.port&&!x[3]?null:g.port;g.rebel=!!x[4];g.t=V.T[i];g.para=0;g.lucha=0;g.u=Object.assign(cero(),d.u||{bar:d.bar||0});g.tam=d.tam;g.ve=d.ve;g.nue=d.nue||null;g.sin=d.sin||0;g.ext=d.ext||null;g.apoyo=d.apoyo||0;g.des=d.des||0});V.P.forEach((p,i)=>m.L[i].puente=p);return V}
 /** Guardar y recuperar. */
-const DIN=['o','pop','u','niv','nue','occ','sin','ext','apoyo','para','lucha','t','port','rebel'];
+const DIN=['o','pop','u','niv','nue','occ','sin','ext','apoyo','para','lucha','t','port','rebel','des'];
 export function guardar(S){const{m,rutas,ob,bat,imp,mov,...x}=S;return{S:x,G:m.R.map(g=>{const o={};for(const k of DIN)o[k]=g[k];return o}),P:m.L.map(l=>l.puente)}}
 export function recuperar(d,m){d.G.forEach((g,i)=>Object.assign(m.R[i],g));d.P.forEach((p,i)=>m.L[i].puente=p);const S={...d.S,m};for(const j of S.J)if(j.alt&&j.obj)j.alt=j.alt;return S}
 

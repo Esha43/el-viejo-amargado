@@ -9,6 +9,7 @@ Juego de estrategia geopolítica simultáneo para una televisión y varios móvi
 ## Código
 
 - `src/mapa.js` crea el mundo, `src/motor.js` contiene todas las reglas y los países automáticos, `src/dibujo.js` pinta el atlas.
+- `src/insignias.js` son las banderas y los dibujos de las tropas; `src/consejos.js`, los consejos y las cuentas del móvil; `src/sonido.js`, los sonidos.
 - `src/tele.js` y `src/movil.js` son las dos pantallas; `src/llegada.js`, la escena final.
 - `app.js`, `movil.js`, `peerjs.js` y `llegada/llegada.js` se generan con `npm run construir`, traducidos para navegadores desde Chrome 61. No se editan.
 - `npm test` pasa las pruebas del motor. Con `?peer=máquina:puerto` se usa otro servidor de conexión y con `?rapido=8` el reloj va más deprisa.
