@@ -30,11 +30,13 @@ export function elegir(S,i,k){const j=S.J[i];if(!j.opc)return;j.obj=j.opc[k];j.o
 // ---------- ordenes
 /** Regiones a las que llega un ejercito: 3 por terreno propio o aliado, y se para al entrar en ajeno. De puerto a puerto, por mar. */
 export function alcance(S,m,de,i){const d=new Map([[de,{d:0}]]),q=[de];for(const c of q){const w=d.get(c),o=S.z[c].o;if(w.d>=3||c!=de&&o!=i&&!(o>=0&&pacto(S,i,o)))continue;for(const v of m.R[c].v)if(!d.has(v)){d.set(v,{d:w.d+1});q.push(v)}}if(S.z[de].port)for(const r of m.R)if(S.z[r.id].port&&!d.has(r.id))d.set(r.id,{d:1,mar:true});d.delete(de);return d}
-export function libre(S,i,ord=S.J[i].ord){const j=S.J[i],f={oro:j.oro,acc:ACC-ord.length,hueco:tope(S,i)-ejercito(S,i)};for(const o of ord){f.oro-=coste(o);if(o.t=='fab')f.hueco-=o.n}return f}
+/** Acciones gastadas: varias regiones contra un mismo blanco son un solo ataque. */
+export const gasto=(S,i,ord)=>new Set(ord.map((o,n)=>o.t=='mov'&&S.z[o.a].o!=i?'a'+o.a:n)).size;
+export function libre(S,i,ord=S.J[i].ord){const j=S.J[i],f={oro:j.oro,acc:ACC-gasto(S,i,ord),hueco:tope(S,i)-ejercito(S,i)};for(const o of ord){f.oro-=coste(o);if(o.t=='fab')f.hueco-=o.n}return f}
 export const coste=o=>o.t=='fab'?U[o.u].oro*o.n:o.t=='con'?PRE[o.q]:o.t=='sat'?PRE.sat:o.t=='mis'?PRE.mis:0;
 export const quedan=(S,i,k)=>{const u={inf:S.z[k].inf,tan:S.z[k].tan};for(const o of S.J[i].ord)if(o.t=='mov'&&o.de==k){u.inf-=o.inf;u.tan-=o.tan}return u};
 /** null si la orden vale; si no, el motivo. */
-export function porque(S,m,i,o){const f=libre(S,i),k=o.t=='mov'||o.t=='mis'?o.de:o.en,g=S.z[k],n=x=>Number.isInteger(x)&&x>=0;if(!g)return'Región no válida';if(f.acc<1)return'Ya has usado tus 2 acciones';if(coste(o)>f.oro)return'Te falta oro: cuesta '+coste(o)+' y tienes '+f.oro;if(o.t!='sat'&&g.o!=i)return'Esa región no es tuya';
+export function porque(S,m,i,o){const f=libre(S,i),k=o.t=='mov'||o.t=='mis'?o.de:o.en,g=S.z[k],n=x=>Number.isInteger(x)&&x>=0;if(!g)return'Región no válida';if(gasto(S,i,S.J[i].ord.concat(o))>ACC)return'Ya has usado tus 2 acciones';if(coste(o)>f.oro)return'Te falta oro: cuesta '+coste(o)+' y tienes '+f.oro;if(o.t!='sat'&&g.o!=i)return'Esa región no es tuya';
  if(o.t=='sat')return null;
  if(o.t=='fab')return!g.fab?'Hace falta una fábrica':!U[o.u]||!n(o.n)||o.n<1?'Elige cuántas':o.n>f.hueco?'Tu ejército está completo: puedes tener '+POR+' unidades por región':null;
  if(o.t=='con')return o.q=='silo'?g.silo?'Ya hay un silo':null:o.q=='fabrica'?g.fab?'Ya hay una fábrica':null:o.q=='puerto'?g.port||!m.R[k].sitio?'Aquí no cabe un puerto':null:'No válido';
@@ -87,9 +89,9 @@ function mirar(S,m,rs){for(const j of S.J){const ve=new Set(S.z.map((g,i)=>i).fi
 /** Tras un pacto nuevo se ve al momento lo del aliado. */
 export function mirarYa(S,m){const e=S.J.map(j=>j.esp);mirar(S,m,[]);S.J.forEach((j,i)=>j.esp=e[i])}
 // ---------- rivales: deciden solo con lo que saben
-function ia(S,m,j){const R=m.R,z=S.z,i=j.i,F=S.dif=='f',N=F&&S.t%3==0?1:ACC,pon=o=>{if(j.ord.length>=N||porque(S,m,i,o))return false;j.ord.push(o);return true};j.ord=[];const g=mias(S,i),al=new Map(g.map(k=>[k,num(z[k])?alcance(S,m,k,i):new Map])),T=j.obj,dT=distancias(m,[T]);
+function ia(S,m,j){const R=m.R,z=S.z,i=j.i,F=S.dif=='f',N=F&&S.t%3==0?1:ACC,pon=o=>{if(gasto(S,i,j.ord.concat(o))>N||porque(S,m,i,o))return false;j.ord.push(o);return true};j.ord=[];const g=mias(S,i),al=new Map(g.map(k=>[k,num(z[k])?alcance(S,m,k,i):new Map])),T=j.obj,dT=distancias(m,[T]);
  const est=k=>{const[a,b]=espera(S,m,i,k);return a+(b-a)*.6},vetado=k=>z[k].o>=0&&(pacto(S,i,z[k].o)&&!(k==T&&S.t>8&&azar(S)<.15)||F&&!S.J[z[k].o].ia&&S.t<TREGUA);
- const junta=(k,x=1.05)=>{if(vetado(k))return null;const L=[];let f=0;for(const c of g.filter(c=>al.get(c).has(k)).sort((a,b)=>FA(z[b])-FA(z[a]))){if(L.length>=N-j.ord.length)break;const q=quedan(S,i,c);if(al.get(c).get(k).mar){q.tan=Math.min(q.tan,CUPO);q.inf=Math.min(q.inf,CUPO-q.tan)}else if(q.inf>1&&R[c].v.some(v=>z[v].o>=0&&z[v].o!=i))q.inf--;if(c==T)continue;if(!FA(q))continue;L.push({t:'mov',de:c,a:k,inf:q.inf,tan:q.tan});f+=FA(q);if(f>est(k)*x)return L}return null};
+ const junta=(k,x=1.05)=>{if(vetado(k))return null;const L=[];let f=0;for(const c of g.filter(c=>al.get(c).has(k)).sort((a,b)=>FA(z[b])-FA(z[a]))){if(gasto(S,i,j.ord)>=N)break;const q=quedan(S,i,c);if(al.get(c).get(k).mar){q.tan=Math.min(q.tan,CUPO);q.inf=Math.min(q.inf,CUPO-q.tan)}else if(q.inf>1&&R[c].v.some(v=>z[v].o>=0&&z[v].o!=i))q.inf--;if(c==T)continue;if(!FA(q))continue;L.push({t:'mov',de:c,a:k,inf:q.inf,tan:q.tan});f+=FA(q);if(f>est(k)*x)return L}return null};
  const ataca=(k,x)=>{const L=junta(k,x);return!!L&&L.every(pon)};
  // alguien esta a punto de ganar
  for(const q of S.J)if(q!=j&&q.racha>=0&&(!F||azar(S)<.5)){const s=g.find(k=>z[k].silo&&z[k].silo<=S.t&&lejos(m,k,q.obj)<=ALCM);if(s!=null&&!vetado(q.obj))pon({t:'mis',de:s,a:q.obj});ataca(q.obj,1)}
