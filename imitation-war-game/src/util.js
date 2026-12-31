@@ -26,4 +26,4 @@ export function crearMapa(c,op){const v={c,cam:null,W:0,H:0,ir:null,sucio:true},
  c.onpointerup=e=>{const b=P.get(e.pointerId);P.delete(e.pointerId);if(b&&mv<=7&&v.cam&&op.mundo())op.toca(pick.apply(null,amun(...xy(e))))};c.onpointercancel=e=>P.delete(e.pointerId);
  c.addEventListener('wheel',e=>{e.preventDefault();v.zoom(Math.exp(-e.deltaY*.0016),...xy(e))},{passive:false});
  c.onkeydown=e=>{const q=v.cam;if(!q)return;const s=60/q.z,K={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];if(K&&op.flechas){q.x+=K[0];q.y+=K[1];v.lim();v.sucio=true;e.preventDefault()}if(e.key=='+'||e.key=='-')v.zoom(e.key=='+'?1.3:.77);if(e.key=='Enter'&&op.flechas&&op.mundo())op.toca(pick(q.x,q.y))};
- v.toca=op.toca;return v}
+ v.bajo=e=>v.cam&&op.mundo()?pick(...amun(...xy(e))):null;v.toca=op.toca;return v}
